@@ -52,7 +52,7 @@ export async function fetchPrs(gh, { login, orgs, from, to }) {
   const capped = [];
 
   async function fetchRange(start, end) {
-    const q = `${qualifiers} created:${start}..${end}`;
+    const q = `${qualifiers} sort:created-asc created:${start}..${end}`;
     const nodes = [];
     let after = null;
     for (;;) {

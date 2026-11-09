@@ -155,3 +155,27 @@ test('an unknown command exits 1 with usage', async () => {
   assert.equal(exitCode, 1);
   assert.match(logs, /Usage/);
 });
+
+test('build with a structurally wrong story.json exits 1 without throwing', async () => {
+  const fs = fetched();
+  fs.store[`${DIR}/story.json`] = 'null';
+  const { exitCode, logs } = await go(['build'], { fs });
+  assert.equal(exitCode, 1);
+  assert.match(logs, /must be a JSON object/);
+});
+
+test('an org name with spaces or quotes exits 1', async () => {
+  for (const org of ['my org', 'a"b']) {
+    const { exitCode, logs } = await go(['fetch', '--org', org]);
+    assert.equal(exitCode, 1);
+    assert.match(logs, /Not a GitHub org name/);
+  }
+});
+
+test('a year that is not four digits exits 1', async () => {
+  for (const year of ['', '26', 'abcd']) {
+    const { exitCode, logs } = await go(['fetch', '--year', year]);
+    assert.equal(exitCode, 1);
+    assert.match(logs, /Not a year/);
+  }
+});

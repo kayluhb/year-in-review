@@ -140,5 +140,13 @@ test('fetchPrs maps id, repo and state', async () => {
 test('fetchPrs sends org qualifiers', async () => {
   const { gh, queries } = fakeSearch({});
   await fetchPrs(gh, { ...opts, orgs: ['acme'] });
-  assert.ok(queries[0].includes('author:octo is:pr org:acme created:'));
+  assert.ok(
+    queries[0].includes('author:octo is:pr org:acme sort:created-asc created:'),
+  );
+});
+
+test('fetchPrs sorts results so pages are stable', async () => {
+  const { gh, queries } = fakeSearch({ '2026-03-02': 1 });
+  await fetchPrs(gh, opts);
+  assert.ok(queries[0].includes('sort:created-asc'));
 });

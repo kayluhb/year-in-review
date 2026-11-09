@@ -130,6 +130,14 @@ test('fetchYear adds an SSO caveat for a restricted org', async () => {
   ]);
 });
 
+test('fetchYear matches --org to restricted orgs ignoring case', async () => {
+  const gh = fakeGh({ userOrgs: ['Beta'], blocked: ['Beta'] });
+  const { stats } = await fetchYear(gh, { ...deps, orgs: ['beta'] });
+  assert.deepEqual(stats.caveats, [
+    'Org Beta is blocked by SSO; authorize gh for it to include its work',
+  ]);
+});
+
 test('fetchYear ignores a restricted org outside --org', async () => {
   const gh = fakeGh({ userOrgs: ['acme', 'beta'], blocked: ['beta'] });
   const { stats } = await fetchYear(gh, { ...deps, orgs: ['acme'] });

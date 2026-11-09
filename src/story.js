@@ -20,14 +20,38 @@ export function projectStats(project, prsFile) {
 const numbersIn = (text = '') =>
   (text.match(PROSE_NUMBER) ?? []).map((n) => n.replace(/[.,]$/, ''));
 
+const isObject = (value) =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// Shape errors for one project, so the checks below can trust its lists.
+function shapeErrors(project, index) {
+  if (!isObject(project)) return [`Project ${index + 1} must be an object`];
+  return ['prs', 'impact', 'highlights']
+    .filter((key) =>
+      key === 'prs'
+        ? !Array.isArray(project.prs)
+        : key in project && !Array.isArray(project[key]),
+    )
+    .map((key) =>
+      key === 'prs'
+        ? `Project "${project.name}": needs a prs list`
+        : `Project "${project.name}": ${key} must be a list`,
+    );
+}
+
 export function validateStory(story, prsFile) {
   const errors = [];
   const warnings = [];
+  if (!isObject(story)) {
+    return { errors: ['story.json must be a JSON object'], warnings };
+  }
   if (!story.name) errors.push('story.json needs a name');
   if (!Array.isArray(story.projects)) {
     errors.push('story.json needs a projects list');
     return { errors, warnings };
   }
+  const shape = story.projects.flatMap(shapeErrors);
+  if (shape.length) return { errors: [...errors, ...shape], warnings };
 
   const prs = byId(prsFile);
   const owner = new Map();

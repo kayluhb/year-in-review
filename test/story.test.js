@@ -86,3 +86,40 @@ test('projectStats counts merged only', () => {
     lastAt: '2025-04-10T10:00:00Z',
   });
 });
+
+test('a story that is not an object is an error, not a crash', () => {
+  assert.deepEqual(validateStory(null, prsFile()).errors, [
+    'story.json must be a JSON object',
+  ]);
+});
+
+test('a project without a prs list is an error, not a crash', () => {
+  assert.deepEqual(
+    errorsFor((s) => {
+      delete s.projects[1].prs;
+    }),
+    ['Project "Storefront": needs a prs list'],
+  );
+});
+
+test('impact or highlights that are not lists are errors, not crashes', () => {
+  assert.deepEqual(
+    errorsFor((s) => {
+      s.projects[0].impact = { value: '1' };
+      s.projects[0].highlights = 'nope';
+    }),
+    [
+      'Project "Gifts": impact must be a list',
+      'Project "Gifts": highlights must be a list',
+    ],
+  );
+});
+
+test('a project that is not an object is an error, not a crash', () => {
+  assert.deepEqual(
+    errorsFor((s) => {
+      s.projects.push('oops');
+    }),
+    ['Project 3 must be an object'],
+  );
+});

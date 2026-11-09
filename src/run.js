@@ -22,6 +22,8 @@ const GH_MESSAGES = {
 
 class UserError extends Error {}
 
+const GITHUB_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+
 function parse(argv) {
   const { values, positionals } = parseArgs({
     args: argv,
@@ -115,9 +117,14 @@ export async function run(deps) {
   const { argv, now, homedir, log } = deps;
   try {
     const args = parse(argv);
-    const year = Number(args.year ?? now.getUTCFullYear());
-    if (!Number.isInteger(year))
-      throw new UserError(`Not a year: ${args.year}`);
+    const yearText = args.year ?? String(now.getUTCFullYear());
+    if (!/^\d{4}$/.test(yearText))
+      throw new UserError(`Not a year: "${yearText}"`);
+    const year = Number(yearText);
+    for (const org of args.org ?? []) {
+      if (!GITHUB_NAME.test(org))
+        throw new UserError(`Not a GitHub org name: "${org}"`);
+    }
     const options = {
       year,
       orgs: args.org ?? [],

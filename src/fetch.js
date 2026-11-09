@@ -86,8 +86,9 @@ export async function fetchYear(gh, { year, orgs, now, sleep, progress }) {
   const repoNames = [...new Set(prs.map(({ repo }) => repo))].sort();
   progress(`Looking up ${repoNames.length} repos…`);
   const repos = await fetchRepoInfo(gh, login, repoNames);
+  const wanted = new Set(orgs.map((org) => org.toLowerCase()));
   const restricted = (await findRestrictedOrgs(gh)).filter(
-    (org) => orgs.length === 0 || orgs.includes(org),
+    (org) => wanted.size === 0 || wanted.has(org.toLowerCase()),
   );
 
   const caveats = [
