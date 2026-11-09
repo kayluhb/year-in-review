@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "year-in-review",
+  "description": "A Wrapped-style site of your year on GitHub",
+  "owner": {
+    "name": "Caleb Brown"
+  },
+  "plugins": [
+    {
+      "name": "year-in-review",
+      "source": "./",
+      "description": "A Wrapped-style site of your year on GitHub"
+    }
+  ]
+}

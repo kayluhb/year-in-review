@@ -1,0 +1,21 @@
+{
+  "name": "year-in-review",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A Wrapped-style site of your year on GitHub",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "year-in-review": "bin/year-in-review.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "biome check .",
+    "fix": "biome check --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.2"
+  }
+}
