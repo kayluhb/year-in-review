@@ -54,3 +54,7 @@ npm install
 npm test
 npm run check
 ```
+
+## License
+
+MIT

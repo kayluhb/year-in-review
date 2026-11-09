@@ -1,8 +1,8 @@
 {
   "name": "year-in-review",
   "version": "0.1.0",
-  "private": true,
   "description": "A Wrapped-style site of your year on GitHub",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22"
