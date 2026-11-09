@@ -1,4 +1,4 @@
-import { monthEnd } from './months.js';
+import { earlierMonth as earlier, monthEnd } from './months.js';
 
 // GitHub search returns at most this many results, however large issueCount is.
 export const SEARCH_CAP = 1000;
@@ -8,7 +8,6 @@ const DAY_MS = 86_400_000;
 const addDays = (date, n) =>
   new Date(Date.parse(date) + n * DAY_MS).toISOString().slice(0, 10);
 const daysBetween = (from, to) => (Date.parse(to) - Date.parse(from)) / DAY_MS;
-const earlier = (a, b) => (a < b ? a : b);
 
 export function searchQualifiers({ login, orgs = [] }) {
   return [`author:${login}`, 'is:pr', ...orgs.map((org) => `org:${org}`)].join(
