@@ -1,7 +1,7 @@
 {
   "name": "year-in-review",
   "description": "A Wrapped-style site of your year on GitHub",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": { "name": "Caleb Brown" },
   "license": "MIT",
   "repository": "https://github.com/kayluhb/year-in-review"

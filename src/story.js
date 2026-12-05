@@ -1,5 +1,7 @@
 // A number in prose, with a unit if it has one: 40%, 2.8×, 1.2M, 3.2s.
-const PROSE_NUMBER = /\d[\d,.]*(?:\s?[%×]|(?:x|k|m|s|ms)\b)?/gi;
+// Digits that are part of a name (D1, v7, H1, OAuth2) are not claims.
+const PROSE_NUMBER =
+  /(?<![\p{L}\d.,])\d[\d,.]*(?:\s?[%×]|(?:x|k|m|s|ms)\b)?/giu;
 
 const byId = (prsFile) => new Map(prsFile.prs.map((pr) => [pr.id, pr]));
 
@@ -46,6 +48,8 @@ export function validateStory(story, prsFile) {
     return { errors: ['story.json must be a JSON object'], warnings };
   }
   if (!story.name) errors.push('story.json needs a name');
+  if ('closing' in story && typeof story.closing !== 'string')
+    errors.push('closing must be a string');
   if (!Array.isArray(story.projects)) {
     errors.push('story.json needs a projects list');
     return { errors, warnings };
@@ -82,5 +86,8 @@ export function validateStory(story, prsFile) {
       for (const text of numbersIn(highlight.text))
         warnings.push({ where: `${project.name}: ${highlight.title}`, text });
   }
+  const closing = typeof story.closing === 'string' ? story.closing : '';
+  for (const text of numbersIn(closing))
+    warnings.push({ where: 'closing', text });
   return { errors, warnings };
 }

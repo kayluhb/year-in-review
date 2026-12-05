@@ -26,7 +26,7 @@ test('renders the slide sections in order', () => {
     'Gifts',
     'Storefront',
     'How I work',
-    'The year in numbers',
+    'Sign-off',
   ]);
 });
 
@@ -71,12 +71,8 @@ test('an empty year renders volume 0 and omits chart, new systems, projects and 
     story: { name: 'Octo', projects: [] },
     prsFile: { prs: [], repos: {} },
   });
-  assert.deepEqual(labels(html), [
-    'Cover',
-    'Pull requests merged',
-    'The year in numbers',
-  ]);
-  assert.match(html, /<div class="huge">0<\/div>/);
+  assert.deepEqual(labels(html), ['Cover', 'Pull requests merged', 'Sign-off']);
+  assert.match(html, /<div class="huge" style="--chars:1">0<\/div>/);
 });
 
 test('a partial year says "so far"', () => {
@@ -102,8 +98,8 @@ test("a project's headline is its first impact value, or else its merged PR coun
     html.indexOf('aria-label="Storefront"'),
     html.indexOf('aria-label="How I work"'),
   );
-  assert.match(gifts, /<div class="huge">590<\/div>/);
-  assert.match(store, /<div class="huge">1<\/div>/);
+  assert.match(gifts, /<div class="huge lead"[^>]*>590<\/div>/);
+  assert.match(store, /<div class="huge lead"[^>]*>1<\/div>/);
   assert.match(store, /merged PR/);
 });
 
@@ -118,4 +114,51 @@ test('only featured projects get a slide; only isNew ones are new systems', () =
   );
   assert.ok(newSlide.includes('Gifts'));
   assert.ok(!newSlide.includes('Storefront'));
+});
+
+const slideFor = (html, label) => {
+  const start = html.indexOf(`aria-label="${label}"`);
+  return html.slice(start, html.indexOf('</section>', start));
+};
+
+test('a project slide leads with its name as a heading', () => {
+  const html = render();
+  assert.match(
+    slideFor(html, 'Gifts'),
+    /New this year<\/div>\n<h2>Gifts<\/h2>/,
+  );
+  assert.match(slideFor(html, 'Storefront'), /<h2>Storefront<\/h2>/);
+  assert.doesNotMatch(slideFor(html, 'Storefront'), /New this year/);
+});
+
+test('big numbers and stat tiles carry their length so long values can shrink', () => {
+  const s = story();
+  s.projects[0].impact = [
+    { value: '$4,206,915', label: 'in orders', source: 'person' },
+    { value: '$58,120', label: 'in revenue', source: 'person' },
+  ];
+  const gifts = slideFor(render({ story: s }), 'Gifts');
+  assert.match(
+    gifts,
+    /<div class="huge lead" style="--chars:10">\$4,206,915<\/div>/,
+  );
+  assert.match(gifts, /<b style="--chars:7">\$58,120<\/b>/);
+});
+
+test('the last slide signs off without repeating the numbers', () => {
+  const end = slideFor(render(), 'Sign-off');
+  assert.match(end, /That's a wrap/);
+  assert.match(end, /on 2025\./);
+  assert.match(end, /Octo Person · Engineer/);
+  assert.doesNotMatch(end, /PRs|reviews|590|class="lede/);
+});
+
+test('the sign-off shows an escaped closing line when the story has one', () => {
+  const s = story();
+  s.closing = 'Onward to <b>next</b> year.';
+  const end = slideFor(render({ story: s }), 'Sign-off');
+  assert.match(
+    end,
+    /<p class="lede soft">Onward to &lt;b&gt;next&lt;\/b&gt; year\.<\/p>/,
+  );
 });
