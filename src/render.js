@@ -21,7 +21,6 @@ const PROJECT_GRADIENTS = [
   'g-p7',
   'g-p8',
 ];
-const END_IMPACTS = 3;
 
 export function loadAssets(dir = TEMPLATE) {
   return {
@@ -56,8 +55,12 @@ const dayLabel = (iso) =>
 
 const slide = (gradient, label, body) =>
   `<section class="slide ${gradient}" aria-label="${esc(label)}">\n  <div class="inner">\n${body}\n  </div>\n</section>`;
+// Long values shrink to fit their box: CSS sizes the text by --chars.
+const chars = (value) => `--chars:${[...String(value)].length}`;
+const huge = (value, extra = '') =>
+  `<div class="huge${extra}" style="${chars(value)}">${esc(value)}</div>`;
 const statTile = (value, label) =>
-  `<div class="stat"><b>${esc(value)}</b><span>${esc(label)}</span></div>`;
+  `<div class="stat"><b style="${chars(value)}">${esc(value)}</b><span>${esc(label)}</span></div>`;
 
 function cover(stats, story) {
   const who = [story.name, story.title].filter(Boolean).map(esc).join(' · ');
@@ -91,7 +94,7 @@ function volume(stats) {
     'g-volume',
     'Pull requests merged',
     `<div class="eyebrow">In ${stats.year}${stats.partial ? ' so far' : ''} I merged</div>
-<div class="huge">${fmt(stats.merged)}</div>
+${huge(fmt(stats.merged))}
 <p class="lede">${plural(stats.merged, 'pull request.', 'pull requests.')}</p>
 <div class="stats">${tiles.join('')}</div>
 <p class="source">Source: GitHub${scope}, PRs created in ${stats.year}, as of ${dayLabel(stats.generatedAt)}.${caveats}</p>`,
@@ -136,7 +139,7 @@ function newSystems(projects) {
     'New systems',
     `<div class="eyebrow">Started this year</div>
 <div class="split">
-<div class="huge">${projects.length}</div>
+${huge(projects.length)}
 <p class="lede">new ${plural(projects.length, 'system', 'systems')}.</p>
 </div>
 <div class="systems">
@@ -165,8 +168,8 @@ function projectSlide({ project, numbers }, index) {
   return slide(
     PROJECT_GRADIENTS[index % PROJECT_GRADIENTS.length],
     project.name,
-    `<div class="eyebrow">${project.isNew ? 'New · ' : ''}${esc(project.name)}</div>
-<div class="huge">${lead ? esc(lead.value) : fmt(numbers.merged)}</div>
+    `${project.isNew ? '<div class="eyebrow">New this year</div>\n' : ''}<h2>${esc(project.name)}</h2>
+${huge(lead ? lead.value : fmt(numbers.merged), ' lead')}
 <p class="lede">${esc(lead ? lead.label : prLabel)}</p>
 <p class="soft">${esc(project.summary)}</p>
 ${tiles.length ? `<div class="stats">${tiles.join('')}</div>` : ''}
@@ -184,29 +187,25 @@ function howIWork(stats, coauthored) {
     'g-claude',
     'How I work',
     `<div class="eyebrow">How I work</div>
-<div class="huge">${pct}%</div>
+${huge(`${pct}%`)}
 <p class="lede">of my commits were co-written with an AI agent.</p>
 <div class="stats">${tiles.join('')}</div>
 <p class="source">Commits with an agent co-author trailer, out of ${fmt(stats.commits.total)} commits.</p>`,
   );
 }
 
-function end(stats, newCount, featured) {
-  const items = [
-    `${fmt(stats.merged)} PRs`,
-    `${fmt(stats.reviews)} reviews`,
-    newCount && `${newCount} new ${plural(newCount, 'system', 'systems')}`,
-    ...featured
-      .map(({ project }) => project.impact?.[0])
-      .filter(Boolean)
-      .slice(0, END_IMPACTS)
-      .map((impact) => `${impact.value} ${impact.label}`),
-  ].filter(Boolean);
+function signOff(stats, story) {
+  const who = [story.name, story.title].filter(Boolean).map(esc).join(' · ');
+  const closing =
+    typeof story.closing === 'string' && story.closing.trim()
+      ? `\n<p class="lede soft">${esc(story.closing)}</p>`
+      : '';
   return slide(
     'g-end',
-    'The year in numbers',
-    `<div class="eyebrow">${stats.year}${stats.partial ? ' so far' : ''}</div>
-<div class="end-strip">${items.map((item) => `<span>${esc(item)}</span>`).join('')}</div>`,
+    'Sign-off',
+    `<h2>That's a wrap</h2>
+<h1>on ${stats.year}.</h1>${closing}
+<div class="cover-name">${who}</div>`,
   );
 }
 
@@ -229,7 +228,7 @@ export function renderSite({ stats, story, prsFile, assets }) {
     isNew.length > 0 && newSystems(isNew),
     ...featured.map(projectSlide),
     coauthored > 0 && stats.commits.total > 0 && howIWork(stats, coauthored),
-    end(stats, isNew.length, featured),
+    signOff(stats, story),
   ].filter(Boolean);
 
   const fontFaces = FONTS.map(

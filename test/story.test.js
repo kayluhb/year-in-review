@@ -123,3 +123,26 @@ test('a project that is not an object is an error, not a crash', () => {
     ['Project 3 must be an object'],
   );
 });
+
+test('digits inside names are not number claims', () => {
+  const s = story();
+  s.projects[0].summary = 'Moved to React Router v7 and Cloudflare D1.';
+  s.projects[0].highlights[0].text = 'H1 headings and OAuth2 sign-in.';
+  assert.deepEqual(validateStory(s, prsFile()).warnings, []);
+});
+
+test('numbers in the closing line are warnings', () => {
+  const s = story();
+  s.closing = 'Next year: 3 new launches.';
+  assert.deepEqual(validateStory(s, prsFile()).warnings, [
+    { where: 'closing', text: '3' },
+  ]);
+});
+
+test('a closing line that is not a string is an error, not a crash', () => {
+  const s = story();
+  s.closing = 42;
+  assert.deepEqual(validateStory(s, prsFile()).errors, [
+    'closing must be a string',
+  ]);
+});
