@@ -162,3 +162,40 @@ test('the sign-off shows an escaped closing line when the story has one', () => 
     /<p class="lede soft">Onward to &lt;b&gt;next&lt;\/b&gt; year\.<\/p>/,
   );
 });
+
+const slideIds = (html) =>
+  [...html.matchAll(/<section[^>]*data-slide="([^"]+)"/g)].map((m) => m[1]);
+
+test('every slide has a data-slide id', () => {
+  assert.deepEqual(slideIds(render()), [
+    'cover',
+    'volume',
+    'per-month',
+    'new-systems',
+    'project:Gifts',
+    'project:Storefront',
+    'how-i-work',
+    'sign-off',
+  ]);
+});
+
+test('a project id survives escaping', () => {
+  const s = story();
+  s.projects[0].name = 'Tom & "Jerry" <3';
+  assert.ok(
+    render({ story: s }).includes(
+      'data-slide="project:Tom &amp; &quot;Jerry&quot; &lt;3"',
+    ),
+  );
+});
+
+test('site mode adds no script and no video class', () => {
+  assert.doesNotMatch(render(), /<script|class="video"/);
+});
+
+test('video mode inlines the video css and script', () => {
+  const html = render({ mode: 'video' });
+  assert.match(html, /<html lang="en" class="video">/);
+  assert.match(html, /<style id="video-css">/);
+  assert.match(html, /<script>/);
+});

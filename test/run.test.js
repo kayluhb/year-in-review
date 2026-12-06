@@ -37,7 +37,7 @@ const emptyGh = (queries = []) => ({
   rest: async (path) => (path === 'user/orgs' ? [] : { total_count: 0 }),
 });
 
-async function go(argv, { fs = memoryFs(), gh = emptyGh() } = {}) {
+async function go(argv, { fs = memoryFs(), gh = emptyGh(), ...extra } = {}) {
   const logs = [];
   const result = await run({
     argv,
@@ -48,6 +48,8 @@ async function go(argv, { fs = memoryFs(), gh = emptyGh() } = {}) {
     homedir: '/home/octo',
     log: (msg) => logs.push(msg),
     progress: () => {},
+    env: {},
+    ...extra,
   });
   return { ...result, logs: logs.join('\n'), fs };
 }
@@ -178,4 +180,71 @@ test('a year that is not four digits exits 1', async () => {
     assert.equal(exitCode, 1);
     assert.match(logs, /Not a year/);
   }
+});
+
+test('usage lists video and voice-setup', async () => {
+  const { exitCode, logs } = await go([]);
+  assert.equal(exitCode, 1);
+  assert.match(logs, /video\s+Turn the site into videos/);
+  assert.match(logs, /voice-setup\s+/);
+  assert.match(logs, /--formats/);
+  assert.match(logs, /--silent/);
+});
+
+test('voice-setup installs into the cache folder and reports success', async () => {
+  const execs = [];
+  const { exitCode, logs } = await go(['voice-setup'], {
+    exec: async (cmd, args) => execs.push([cmd, ...args]),
+    importer: async () => ({
+      KokoroTTS: { from_pretrained: async () => ({}) },
+    }),
+  });
+  assert.equal(exitCode, 0);
+  assert.ok(execs[0].includes('/home/octo/.cache/year-in-review/voice'));
+  assert.match(logs, /ready/);
+});
+
+test('voice-setup exits 1 with a plain message when npm fails', async () => {
+  const { exitCode, logs } = await go(['voice-setup'], {
+    exec: async () => {
+      throw new Error('npm exited with code 1');
+    },
+  });
+  assert.equal(exitCode, 1);
+  assert.match(logs, /npm exited with code 1/);
+  assert.match(logs, /run `year-in-review voice-setup` again/);
+});
+
+test('bin lets Node exit on its own', async () => {
+  // onnxruntime (the voice) aborts with "mutex lock failed" if process.exit()
+  // runs while its threads are alive, which turns a good run into exit 134.
+  const { readFile: read } = await import('node:fs/promises');
+  const bin = await read(
+    new URL('../bin/year-in-review.js', import.meta.url),
+    'utf8',
+  );
+  assert.doesNotMatch(bin, /process\.exit\(/);
+  assert.match(bin, /process\.exitCode = exitCode/);
+});
+
+test('bin gives the commands every file function they use', async () => {
+  const { readFile: read } = await import('node:fs/promises');
+  const bin = await read(
+    new URL('../bin/year-in-review.js', import.meta.url),
+    'utf8',
+  );
+  const fs = /fs: \{([^}]*)\}/
+    .exec(bin)[1]
+    .split(',')
+    .map((name) => name.trim());
+  for (const name of [
+    'readFile',
+    'writeFile',
+    'mkdir',
+    'mkdtemp',
+    'rm',
+    'stat',
+    'rename',
+  ])
+    assert.ok(fs.includes(name), `bin's fs is missing ${name}`);
 });

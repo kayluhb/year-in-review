@@ -1,0 +1,76 @@
+/* Video mode: one slide fills the frame at a time. The recorder lays the
+   page out at half the frame size and captures it at 2x, so the site's own
+   narrow-screen layout is reused and every text size is doubled. */
+html.video {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+}
+html.video body {
+  overflow: hidden;
+}
+html.video .slide {
+  display: none;
+  min-height: 0;
+  height: 100vh;
+  box-sizing: border-box;
+  padding-block: 28px;
+  position: fixed;
+  inset: 0;
+}
+html.video .slide.on {
+  display: flex;
+}
+html.video .inner {
+  gap: 18px;
+}
+html.video .cue {
+  display: none;
+}
+
+/* At most 3 highlight cards, 4 in the vertical video. */
+html.video .card:nth-child(n + 4) {
+  display: none;
+}
+html.video.vertical .card:nth-child(4) {
+  display: grid;
+}
+
+/* Wide cards sit in the right-hand column (see below), one per row. */
+html.video.wide .cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+html.video.square .cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html.video.vertical .cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Wide project slides: the name and big number on the left, tiles and
+   cards on the right. Multi-column keeps the site's markup unchanged. A
+   slide with neither stays in one column. */
+html.video.wide .slide[data-slide^="project:"] .inner:has(> .stats, > .cards) {
+  display: block;
+  columns: 2;
+  column-gap: 48px;
+}
+html.video.wide
+  .slide[data-slide^="project:"]
+  .inner:has(> .stats, > .cards)
+  > * {
+  break-inside: avoid;
+  margin-bottom: 16px;
+}
+html.video.wide .slide[data-slide^="project:"] .inner > .stats,
+html.video.wide
+  .slide[data-slide^="project:"]
+  .inner:not(:has(> .stats))
+  > .cards {
+  break-before: column;
+}
+html.video.wide
+  .slide[data-slide^="project:"]
+  .inner:has(> .stats, > .cards)
+  .huge {
+  font-size: min(var(--size), calc((50cqi - 24px) / (var(--chars, 1) * 0.55)));
+}
