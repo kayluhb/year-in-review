@@ -1,0 +1,45 @@
+/* Video mode: one slide fills the frame at a time. The recorder lays the
+   page out at half the frame size and captures it at 2x, so the site's own
+   narrow-screen layout is reused and every text size is doubled. */
+html.video {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+}
+html.video body {
+  overflow: hidden;
+}
+html.video .slide {
+  display: none;
+  min-height: 0;
+  height: 100vh;
+  padding-block: 28px;
+  position: fixed;
+  inset: 0;
+}
+html.video .slide.on {
+  display: flex;
+}
+html.video .inner {
+  gap: 18px;
+}
+html.video .cue {
+  display: none;
+}
+
+/* At most 3 highlight cards, 4 in the vertical video. */
+html.video .card:nth-child(n + 4) {
+  display: none;
+}
+html.video.vertical .card:nth-child(4) {
+  display: grid;
+}
+
+html.video.wide .cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+html.video.square .cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html.video.vertical .cards {
+  grid-template-columns: minmax(0, 1fr);
+}
