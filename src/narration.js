@@ -1,7 +1,7 @@
 import { numbersIn } from './story.js';
 
 export const STYLES = {
-  trailer: { voice: 'am_michael', speed: 1.0, pause: 200 },
+  trailer: { voice: 'am_michael', speed: 1.2, pause: 200 },
   plain: { voice: 'af_heart', speed: 1.0, pause: 0 },
 };
 
