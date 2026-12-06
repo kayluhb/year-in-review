@@ -25,6 +25,8 @@ const PROJECT_GRADIENTS = [
 export function loadAssets(dir = TEMPLATE) {
   return {
     css: readFileSync(`${dir}site.css`, 'utf8'),
+    videoCss: readFileSync(`${dir}video.css`, 'utf8'),
+    videoJs: readFileSync(`${dir}video.js`, 'utf8'),
     fonts: Object.fromEntries(
       FONTS.map(([, , file]) => [
         file,
@@ -53,8 +55,8 @@ const dayLabel = (iso) =>
     timeZone: 'UTC',
   });
 
-const slide = (gradient, label, body) =>
-  `<section class="slide ${gradient}" aria-label="${esc(label)}">\n  <div class="inner">\n${body}\n  </div>\n</section>`;
+const slide = (gradient, label, body, id) =>
+  `<section class="slide ${gradient}" aria-label="${esc(label)}" data-slide="${esc(id)}">\n  <div class="inner">\n${body}\n  </div>\n</section>`;
 // Long values shrink to fit their box: CSS sizes the text by --chars.
 const chars = (value) => `--chars:${[...String(value)].length}`;
 const huge = (value, extra = '') =>
@@ -74,6 +76,7 @@ function cover(stats, story) {
 <h1>My ${stats.year},<br>Wrapped</h1>
 <p class="lede soft">${esc(lede)}</p>
 <div class="cue"><i></i> Scroll</div>`,
+    'cover',
   );
 }
 
@@ -98,6 +101,7 @@ ${huge(fmt(stats.merged))}
 <p class="lede">${plural(stats.merged, 'pull request.', 'pull requests.')}</p>
 <div class="stats">${tiles.join('')}</div>
 <p class="source">Source: GitHub${scope}, PRs created in ${stats.year}, as of ${dayLabel(stats.generatedAt)}.${caveats}</p>`,
+    'volume',
   );
 }
 
@@ -124,6 +128,7 @@ function chart(stats) {
 <div class="months" aria-hidden="true">${stats.months.map((m) => `<span>${shortMonth(m)}</span>`).join('')}</div>
 </div>
 <p class="source">Counted by the month each PR was opened.</p>`,
+    'per-month',
   );
 }
 
@@ -145,6 +150,7 @@ ${huge(projects.length)}
 <div class="systems">
 ${rows}
 </div>`,
+    'new-systems',
   );
 }
 
@@ -175,6 +181,7 @@ ${huge(lead ? lead.value : fmt(numbers.merged), ' lead')}
 ${tiles.length ? `<div class="stats">${tiles.join('')}</div>` : ''}
 ${cards ? `<div class="cards">${cards}</div>` : ''}
 ${notes ? `<p class="source">${notes}</p>` : ''}`,
+    `project:${project.name}`,
   );
 }
 
@@ -191,6 +198,7 @@ ${huge(`${pct}%`)}
 <p class="lede">of my commits were co-written with an AI agent.</p>
 <div class="stats">${tiles.join('')}</div>
 <p class="source">Commits with an agent co-author trailer, out of ${fmt(stats.commits.total)} commits.</p>`,
+    'how-i-work',
   );
 }
 
@@ -206,10 +214,12 @@ function signOff(stats, story) {
     `<h2>That's a wrap</h2>
 <h1>on ${stats.year}.</h1>${closing}
 <div class="cover-name">${who}</div>`,
+    'sign-off',
   );
 }
 
-export function renderSite({ stats, story, prsFile, assets }) {
+export function renderSite({ stats, story, prsFile, assets, mode = 'site' }) {
+  const video = mode === 'video';
   const projects = story.projects.map((project) => ({
     project,
     numbers: projectStats(project, prsFile),
@@ -237,7 +247,7 @@ export function renderSite({ stats, story, prsFile, assets }) {
   ).join('\n');
 
   return `<!doctype html>
-<html lang="en">
+<html lang="en"${video ? ' class="video"' : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -245,12 +255,12 @@ export function renderSite({ stats, story, prsFile, assets }) {
 <style>
 ${fontFaces}
 ${assets.css}
-</style>
+</style>${video ? `\n<style id="video-css">\n${assets.videoCss}\n</style>` : ''}
 </head>
 <body>
 <main>
 ${slides.join('\n\n')}
-</main>
+</main>${video ? `\n<script>\n${assets.videoJs}\n</script>` : ''}
 </body>
 </html>
 `;

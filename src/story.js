@@ -19,7 +19,7 @@ export function projectStats(project, prsFile) {
   };
 }
 
-const numbersIn = (text = '') =>
+export const numbersIn = (text = '') =>
   (text.match(PROSE_NUMBER) ?? []).map((n) => n.replace(/[.,]$/, ''));
 
 const isObject = (value) =>
