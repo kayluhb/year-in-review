@@ -12,6 +12,7 @@ html.video .slide {
   display: none;
   min-height: 0;
   height: 100vh;
+  box-sizing: border-box;
   padding-block: 28px;
   position: fixed;
   inset: 0;
@@ -41,5 +42,26 @@ html.video.square .cards {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 html.video.vertical .cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Wide project slides: the name and big number on the left, tiles and
+   cards on the right. Multi-column keeps the site's markup unchanged. */
+html.video.wide .slide[data-slide^="project:"] .inner {
+  display: block;
+  columns: 2;
+  column-gap: 48px;
+}
+html.video.wide .slide[data-slide^="project:"] .inner > * {
+  break-inside: avoid;
+  margin-bottom: 16px;
+}
+html.video.wide .slide[data-slide^="project:"] .stats {
+  break-before: column;
+}
+html.video.wide .slide[data-slide^="project:"] .huge {
+  font-size: min(var(--size), calc((50cqi - 24px) / (var(--chars, 1) * 0.55)));
+}
+html.video.wide .slide[data-slide^="project:"] .cards {
   grid-template-columns: minmax(0, 1fr);
 }
