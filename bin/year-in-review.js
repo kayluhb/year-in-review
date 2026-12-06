@@ -44,4 +44,4 @@ const { exitCode } = await run({
         ),
     ),
 });
-process.exit(exitCode);
+process.exitCode = exitCode;

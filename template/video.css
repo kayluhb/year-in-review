@@ -46,20 +46,31 @@ html.video.vertical .cards {
 }
 
 /* Wide project slides: the name and big number on the left, tiles and
-   cards on the right. Multi-column keeps the site's markup unchanged. */
-html.video.wide .slide[data-slide^="project:"] .inner {
+   cards on the right. Multi-column keeps the site's markup unchanged. A
+   slide with neither stays in one column. */
+html.video.wide .slide[data-slide^="project:"] .inner:has(> .stats, > .cards) {
   display: block;
   columns: 2;
   column-gap: 48px;
 }
-html.video.wide .slide[data-slide^="project:"] .inner > * {
+html.video.wide
+  .slide[data-slide^="project:"]
+  .inner:has(> .stats, > .cards)
+  > * {
   break-inside: avoid;
   margin-bottom: 16px;
 }
-html.video.wide .slide[data-slide^="project:"] .stats {
+html.video.wide .slide[data-slide^="project:"] .inner > .stats,
+html.video.wide
+  .slide[data-slide^="project:"]
+  .inner:not(:has(> .stats))
+  > .cards {
   break-before: column;
 }
-html.video.wide .slide[data-slide^="project:"] .huge {
+html.video.wide
+  .slide[data-slide^="project:"]
+  .inner:has(> .stats, > .cards)
+  .huge {
   font-size: min(var(--size), calc((50cqi - 24px) / (var(--chars, 1) * 0.55)));
 }
 html.video.wide .slide[data-slide^="project:"] .cards {

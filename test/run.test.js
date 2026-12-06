@@ -214,3 +214,15 @@ test('voice-setup exits 1 with a plain message when npm fails', async () => {
   assert.match(logs, /npm exited with code 1/);
   assert.match(logs, /run `year-in-review voice-setup` again/);
 });
+
+test('bin lets Node exit on its own', async () => {
+  // onnxruntime (the voice) aborts with "mutex lock failed" if process.exit()
+  // runs while its threads are alive, which turns a good run into exit 134.
+  const { readFile: read } = await import('node:fs/promises');
+  const bin = await read(
+    new URL('../bin/year-in-review.js', import.meta.url),
+    'utf8',
+  );
+  assert.doesNotMatch(bin, /process\.exit\(/);
+  assert.match(bin, /process\.exitCode = exitCode/);
+});

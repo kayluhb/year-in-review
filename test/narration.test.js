@@ -122,3 +122,11 @@ test('slideTexts decodes entities and drops tags', () => {
   assert.doesNotMatch(texts.get('project:Tom & Jerry'), /<|&amp;/);
   assert.match(texts.get('project:Tom & Jerry'), /590/);
 });
+
+test('"one" as a word is not flagged', () => {
+  const { warnings } = checkNarration(
+    narration({ cover: 'In a year of pull requests… one engineer.' }),
+    textsFor(),
+  );
+  assert.deepEqual(warnings, []);
+});

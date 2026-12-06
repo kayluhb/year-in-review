@@ -8,7 +8,7 @@ export const STYLES = {
 const VOICE = /^[ab][fm]_[a-z]+$/;
 const LONG_WORDS = 30;
 const NUMBER_WORD =
-  /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million)\b/i;
+  /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million)\b/i;
 
 const ENTITIES = {
   '&amp;': '&',
