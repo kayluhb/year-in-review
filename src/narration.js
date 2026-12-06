@@ -1,7 +1,7 @@
 import { numbersIn } from './story.js';
 
 export const STYLES = {
-  trailer: { voice: 'am_onyx', speed: 1.0, pause: 200 },
+  trailer: { voice: 'am_michael', speed: 1.0, pause: 200 },
   plain: { voice: 'af_heart', speed: 1.0, pause: 0 },
 };
 
@@ -55,7 +55,7 @@ export function checkNarration(narration, texts, overrides = {}) {
   const voice = overrides.voice ?? narration?.voice ?? known?.voice;
   if (voice !== undefined && !VOICE.test(voice))
     errors.push(
-      `Unknown voice "${voice}". Use a Kokoro voice like am_onyx or af_heart.`,
+      `Unknown voice "${voice}". Use a Kokoro voice like am_michael or af_heart.`,
     );
   for (const id of texts.duplicates ?? [])
     errors.push(`Two slides share the id "${id}". Rename one project.`);

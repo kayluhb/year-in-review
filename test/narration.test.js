@@ -27,7 +27,7 @@ test('a valid narration has no errors', () => {
     textsFor(),
   );
   assert.deepEqual(result.errors, []);
-  assert.equal(result.voice, 'am_onyx');
+  assert.equal(result.voice, 'am_michael');
   assert.equal(result.speed, 1.0);
   assert.equal(result.pause, 200);
   assert.equal(result.lines.get('project:Gifts'), '590 people picked a gift.');
@@ -50,7 +50,7 @@ test('unknown style, bad voice and unknown slide are errors', () => {
   );
   assert.deepEqual(errors, [
     'Unknown style "shatner". Use trailer or plain.',
-    'Unknown voice "Ralph". Use a Kokoro voice like am_onyx or af_heart.',
+    'Unknown voice "Ralph". Use a Kokoro voice like am_michael or af_heart.',
     'No slide "nope". Slides: cover, volume, per-month, new-systems, project:Gifts, project:Storefront, how-i-work, sign-off',
   ]);
 });

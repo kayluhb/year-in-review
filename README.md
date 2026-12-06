@@ -66,7 +66,7 @@ Once the site is built, Claude can turn it into short videos with a voiceover: t
 
 Claude writes the script, one line per slide, in a style you pick: `trailer` (dramatic, with pauses) or `plain` (calm, for a meeting). The script may only use numbers that are on the slide it's spoken over, and you approve it before anything is recorded. It's saved as `narration.json` next to `story.json`.
 
-The voice is [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open voice model that runs on your machine. It needs a one-time setup, about 500 MB, which Claude asks before running:
+The voice is [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open voice model that runs on your machine. It needs a one-time setup, about 750 MB, which Claude asks before running:
 
 ```
 node bin/year-in-review.js voice-setup

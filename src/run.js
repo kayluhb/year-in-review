@@ -13,7 +13,7 @@ const USAGE = `Usage: year-in-review <fetch|build|video|voice-setup> [options]
   fetch             Read your year from GitHub into stats.json and prs.json
   build             Check story.json and write index.html
   video             Turn the site into videos, spoken from narration.json
-  voice-setup       Install the voice for the video (once, about 500 MB)
+  voice-setup       Install the voice for the video (once, about 750 MB)
 
 Options:
   --year YYYY       The year (default: this year)
@@ -21,7 +21,7 @@ Options:
   --out DIR         Where the files live (default: ~/year-in-review/<year>)
   --formats LIST    Videos to make: vertical,square,wide (default: all three)
   --style NAME      Voice style: trailer or plain (overrides narration.json)
-  --voice NAME      A Kokoro voice, like am_onyx (overrides narration.json)
+  --voice NAME      A Kokoro voice, like am_michael (overrides narration.json)
   --silent          Make the videos without a voice`;
 
 const GH_MESSAGES = {

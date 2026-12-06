@@ -77,7 +77,7 @@ test('speak joins pieces with silence', async () => {
     isReady: () => true,
   });
   assert.deepEqual(loaded, [
-    { model: KOKORO.model, options: { dtype: 'q8', device: 'cpu' } },
+    { model: KOKORO.model, options: { dtype: 'fp32', device: 'cpu' } },
   ]);
   const { samples, rate } = await voice.speak('a… b', {
     voice: 'am_onyx',
@@ -104,7 +104,7 @@ test('voiceSetup says what it downloads before it starts', async () => {
     },
     importer: async () => fakeKokoro(),
   });
-  assert.match(logs[0], /about 500 MB/);
+  assert.match(logs[0], /about 750 MB/);
   assert.match(logs[0], /never leaves this machine/);
   assert.deepEqual(execs, [
     [

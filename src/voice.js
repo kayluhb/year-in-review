@@ -8,7 +8,7 @@ import { UserError } from './files.js';
 export const KOKORO = {
   pkg: 'kokoro-js@1.2.1',
   model: 'onnx-community/Kokoro-82M-v1.0-ONNX',
-  dtype: 'q8',
+  dtype: 'fp32',
 };
 
 export class VoiceMissing extends UserError {
@@ -110,7 +110,7 @@ export async function loadVoice(
 
 export async function voiceSetup({ dir, exec, log, importer, writeFile }) {
   log(
-    `Installing the Kokoro voice (kokoro-js and its packages from npm, plus a ~100 MB model from Hugging Face: about 500 MB in all) into ${dir}. This happens once. Your script never leaves this machine.`,
+    `Installing the Kokoro voice (kokoro-js and its packages from npm, plus a ~325 MB model from Hugging Face: about 750 MB in all) into ${dir}. This happens once. Your script never leaves this machine.`,
   );
   await exec('npm', [
     'install',
