@@ -101,7 +101,7 @@ test('voiceSetup says what it downloads before it starts', async () => {
     },
     importer: async () => fakeKokoro(),
   });
-  assert.match(logs[0], /~90 MB/);
+  assert.match(logs[0], /about 500 MB/);
   assert.match(logs[0], /never leaves this machine/);
   assert.deepEqual(execs, [
     [

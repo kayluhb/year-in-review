@@ -92,7 +92,7 @@ export async function loadVoice(dir, { importer = (url) => import(url) } = {}) {
 
 export async function voiceSetup({ dir, exec, log, importer }) {
   log(
-    `Installing the Kokoro voice (kokoro-js and its packages, about 200 MB, plus a ~90 MB model from Hugging Face) into ${dir}. This happens once. Your script never leaves this machine.`,
+    `Installing the Kokoro voice (kokoro-js and its packages from npm, plus a ~100 MB model from Hugging Face: about 500 MB in all) into ${dir}. This happens once. Your script never leaves this machine.`,
   );
   await exec('npm', [
     'install',
