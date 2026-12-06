@@ -35,8 +35,9 @@ html.video.vertical .card:nth-child(4) {
   display: grid;
 }
 
+/* Wide cards sit in the right-hand column (see below), one per row. */
 html.video.wide .cards {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 html.video.square .cards {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -72,7 +73,4 @@ html.video.wide
   .inner:has(> .stats, > .cards)
   .huge {
   font-size: min(var(--size), calc((50cqi - 24px) / (var(--chars, 1) * 0.55)));
-}
-html.video.wide .slide[data-slide^="project:"] .cards {
-  grid-template-columns: minmax(0, 1fr);
 }
