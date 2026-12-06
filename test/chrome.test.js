@@ -59,6 +59,7 @@ function fakeChrome(onStart) {
     child.killed = false;
     child.kill = () => {
       child.killed = true;
+      setImmediate(() => child.emit('exit', null));
     };
     calls.push({ path, args, child });
     queueMicrotask(() => onStart(child));
