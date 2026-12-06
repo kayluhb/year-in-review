@@ -1,6 +1,6 @@
 {
   "name": "year-in-review",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A Wrapped-style site of your year on GitHub",
   "license": "MIT",
   "type": "module",
