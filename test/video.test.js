@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
+import { EventEmitter } from 'node:events';
 import { existsSync } from 'node:fs';
 import {
   mkdir,
   mkdtemp,
   readFile,
+  rename,
   rm,
   stat,
   writeFile,
@@ -13,10 +15,16 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { findChrome } from '../src/chrome.js';
+import { UserError } from '../src/files.js';
 import { slideTexts } from '../src/narration.js';
 import { loadAssets, renderSite } from '../src/render.js';
 import { timeline } from '../src/timeline.js';
-import { encodeArgs, FORMATS, videoCommand } from '../src/video.js';
+import {
+  encodeArgs,
+  FORMATS,
+  startEncoder,
+  videoCommand,
+} from '../src/video.js';
 import { loadVoice, voiceDir } from '../src/voice.js';
 import { prsFile } from './fixtures/prs.js';
 import { stats } from './fixtures/stats.js';
@@ -117,6 +125,29 @@ const project = (narration) =>
     }),
   });
 
+// A spawn that only answers `ffmpeg -encoders`, or runs `onRun` for
+// anything else.
+function fakeSpawn({
+  encoders = ' V..... libx264\n A..... aac\n',
+  onRun,
+} = {}) {
+  return (cmd, args) => {
+    const child = new EventEmitter();
+    child.stdout = new EventEmitter();
+    child.stderr = new EventEmitter();
+    if (args.includes('-encoders')) {
+      setImmediate(() => {
+        child.stdout.emit('data', encoders);
+        child.emit('exit', 0);
+      });
+      return child;
+    }
+    if (!onRun)
+      assert.fail(`nothing else should run: ${cmd} ${args.join(' ')}`);
+    return onRun(child, cmd, args);
+  };
+}
+
 async function video(options = {}, deps = {}) {
   const logs = [];
   const exitCode = await videoCommand(
@@ -124,7 +155,7 @@ async function video(options = {}, deps = {}) {
       fs: project(),
       log: (m) => logs.push(m),
       progress: () => {},
-      spawn: () => assert.fail('nothing should run'),
+      spawn: fakeSpawn(),
       env: { CHROME_PATH: '/c' },
       platform: 'linux',
       homedir: '/home/octo',
@@ -188,6 +219,28 @@ test('missing Chrome says what to install', async () => {
   assert.match(logs, /CHROME_PATH/);
 });
 
+test('ffmpeg without libx264 or aac says what to install', async () => {
+  const { exitCode, logs } = await video(
+    {},
+    { spawn: fakeSpawn({ encoders: ' A..... aac\n' }) },
+  );
+  assert.equal(exitCode, 1);
+  assert.match(logs, /ffmpeg here can't make H\.264 video \(libx264\)/);
+});
+
+test('two projects with the same name stop a silent video too', async () => {
+  const twins = story();
+  twins.projects[1].name = twins.projects[0].name;
+  const fs = project();
+  fs.store[`${DIR}/story.json`] = JSON.stringify(twins);
+  const { exitCode, logs } = await video({ silent: true }, { fs });
+  assert.equal(exitCode, 1);
+  assert.match(
+    logs,
+    /Two slides share the id "project:Gifts"\. Rename one project\./,
+  );
+});
+
 test('--formats rejects unknown names', async () => {
   const { exitCode, logs } = await video({ formats: ['tall'] });
   assert.equal(exitCode, 1);
@@ -202,6 +255,65 @@ test('story errors stop the video like they stop build', async () => {
   const { exitCode, logs } = await video({}, { fs });
   assert.equal(exitCode, 1);
   assert.match(logs, /story\.json has problems:/);
+});
+
+function fakeFfmpeg({ code }) {
+  return fakeSpawn({
+    onRun: (child) => {
+      child.stdin = new EventEmitter();
+      child.stdin.write = () => true;
+      child.stdin.end = () => {};
+      child.stdin.destroy = () => {};
+      child.kill = () => {};
+      setImmediate(() => {
+        if (code !== 0)
+          child.stderr.emit('data', "Unknown encoder 'libx264'\n");
+        child.emit('exit', code);
+      });
+      return child;
+    },
+  });
+}
+
+const fileOps = () => {
+  const calls = [];
+  return {
+    calls,
+    rename: async (from, to) => calls.push(['rename', from, to]),
+    rm: async (path) => calls.push(['rm', path]),
+  };
+};
+
+test('a failing ffmpeg rejects plainly and leaves the old video alone', async () => {
+  const fs = fileOps();
+  const encoder = startEncoder({
+    spawn: fakeFfmpeg({ code: 1 }),
+    fs,
+    audio: null,
+    out: '/o/video-square.mp4',
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  await assert.rejects(encoder.write(Buffer.from('x')), (error) => {
+    assert.ok(error instanceof UserError);
+    assert.match(error.message, /Unknown encoder 'libx264'/);
+    return true;
+  });
+  await assert.rejects(encoder.finish());
+  await encoder.abort();
+  assert.deepEqual(fs.calls, [['rm', '/o/video-square.mp4.part.mp4']]);
+});
+
+test('a finished encode moves the new video into place', async () => {
+  const fs = fileOps();
+  const encoder = startEncoder({
+    spawn: fakeFfmpeg({ code: 0 }),
+    fs,
+    audio: null,
+    out: '/o/v.mp4',
+  });
+  await encoder.write(Buffer.from('x'));
+  await encoder.finish();
+  assert.deepEqual(fs.calls, [['rename', '/o/v.mp4.part.mp4', '/o/v.mp4']]);
 });
 
 // Integration: a real render, only where Chrome and ffmpeg are installed.
@@ -236,7 +348,7 @@ async function renderFixture(options, narration) {
   const logs = [];
   const exitCode = await videoCommand(
     {
-      fs: { readFile, writeFile, mkdir, mkdtemp, rm, stat },
+      fs: { readFile, writeFile, mkdir, mkdtemp, rm, stat, rename },
       log: (m) => logs.push(m),
       progress: () => {},
       spawn,
@@ -304,4 +416,28 @@ test('a narrated video has an AAC 48 kHz audio track', {
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('abort stops an ffmpeg that is waiting for frames', async () => {
+  const fs = fileOps();
+  const signals = [];
+  const spawn = fakeSpawn({
+    onRun: (child) => {
+      child.stdin = new EventEmitter();
+      child.stdin.write = () => true;
+      child.stdin.end = () => {};
+      child.stdin.destroy = () => {};
+      // Like ffmpeg blocked on a read: only SIGKILL stops it.
+      child.kill = (signal = 'SIGTERM') => {
+        signals.push(signal);
+        if (signal === 'SIGKILL')
+          setImmediate(() => child.emit('exit', null, 'SIGKILL'));
+      };
+      return child;
+    },
+  });
+  const encoder = startEncoder({ spawn, fs, audio: null, out: '/o/v.mp4' });
+  await encoder.abort();
+  assert.deepEqual(signals, ['SIGKILL']);
+  assert.deepEqual(fs.calls, [['rm', '/o/v.mp4.part.mp4']]);
 });

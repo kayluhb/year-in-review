@@ -74,6 +74,7 @@ test('speak joins pieces with silence', async () => {
   const loaded = [];
   const voice = await loadVoice('/v', {
     importer: async () => fakeKokoro(loaded),
+    isReady: () => true,
   });
   assert.deepEqual(loaded, [
     { model: KOKORO.model, options: { dtype: 'q8', device: 'cpu' } },
@@ -92,9 +93,11 @@ test('speak joins pieces with silence', async () => {
 test('voiceSetup says what it downloads before it starts', async () => {
   const logs = [];
   const execs = [];
+  const marks = [];
   await voiceSetup({
     dir: '/v',
     log: (m) => logs.push(m),
+    writeFile: async (path) => marks.push(path),
     exec: async (cmd, args) => {
       execs.push([cmd, ...args]);
       assert.equal(logs.length, 1, 'logged before installing');
@@ -116,4 +119,36 @@ test('voiceSetup says what it downloads before it starts', async () => {
     ],
   ]);
   assert.match(logs.at(-1), /ready/i);
+  assert.deepEqual(marks, ['/v/ready']);
+});
+
+test('loadVoice refuses an install that voice-setup never finished', async () => {
+  await assert.rejects(
+    loadVoice('/v', {
+      importer: async () => fakeKokoro(),
+      isReady: () => false,
+    }),
+    (error) => error instanceof VoiceMissing,
+  );
+});
+
+test('a model that fails to load says to run voice-setup again', async () => {
+  const importer = async () => ({
+    KokoroTTS: {
+      from_pretrained: async () => {
+        throw new TypeError('fetch failed');
+      },
+    },
+  });
+  await assert.rejects(
+    loadVoice('/v', { importer, isReady: () => true }),
+    (error) => {
+      assert.ok(error instanceof VoiceMissing);
+      assert.equal(
+        error.message,
+        'The voice install looks unfinished. Run `year-in-review voice-setup` again.',
+      );
+      return true;
+    },
+  );
 });

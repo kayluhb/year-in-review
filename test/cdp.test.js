@@ -75,3 +75,13 @@ test('openPage sizes the page at half the frame, captured at 2x', async () => {
     calls.some((c) => c.method === 'Page.enable' && c.sessionId === 'S'),
   );
 });
+
+test('send after Chrome closes the connection rejects at once', async () => {
+  const cdp = await connect('ws://x', { WebSocket: FakeSocket });
+  FakeSocket.last.readyState = 3;
+  FakeSocket.last.dispatchEvent(new Event('close'));
+  await assert.rejects(
+    cdp.send('Browser.getVersion'),
+    /Chrome closed the connection/,
+  );
+});

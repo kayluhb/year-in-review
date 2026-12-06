@@ -148,6 +148,7 @@ export async function run(deps) {
           exec: deps.exec,
           log,
           importer: deps.importer,
+          writeFile: deps.fs.writeFile,
         });
         return { exitCode: 0 };
       } catch (error) {

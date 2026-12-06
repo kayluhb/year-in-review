@@ -226,3 +226,25 @@ test('bin lets Node exit on its own', async () => {
   assert.doesNotMatch(bin, /process\.exit\(/);
   assert.match(bin, /process\.exitCode = exitCode/);
 });
+
+test('bin gives the commands every file function they use', async () => {
+  const { readFile: read } = await import('node:fs/promises');
+  const bin = await read(
+    new URL('../bin/year-in-review.js', import.meta.url),
+    'utf8',
+  );
+  const fs = /fs: \{([^}]*)\}/
+    .exec(bin)[1]
+    .split(',')
+    .map((name) => name.trim());
+  for (const name of [
+    'readFile',
+    'writeFile',
+    'mkdir',
+    'mkdtemp',
+    'rm',
+    'stat',
+    'rename',
+  ])
+    assert.ok(fs.includes(name), `bin's fs is missing ${name}`);
+});

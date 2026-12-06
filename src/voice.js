@@ -1,5 +1,7 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { UserError } from './files.js';
 
 // Kokoro (Apache 2.0) speaks the script on this machine. It's installed on
 // request into a cache folder, never as a plugin dependency.
@@ -9,11 +11,16 @@ export const KOKORO = {
   dtype: 'q8',
 };
 
-export class VoiceMissing extends Error {
-  constructor() {
-    super('Run `year-in-review voice-setup` first.');
+export class VoiceMissing extends UserError {
+  constructor(message = 'Run `year-in-review voice-setup` first.') {
+    super(message);
   }
 }
+
+// voice-setup writes this file only after the model has downloaded, so a
+// half-finished install is never used (and never downloads during a video).
+const READY = 'ready';
+const isInstalled = (dir) => existsSync(join(dir, READY));
 
 export const voiceDir = ({ env, homedir }) =>
   join(
@@ -56,7 +63,11 @@ const entry = (dir) =>
   pathToFileURL(join(dir, 'node_modules', 'kokoro-js', 'dist', 'kokoro.js'))
     .href;
 
-export async function loadVoice(dir, { importer = (url) => import(url) } = {}) {
+export async function loadVoice(
+  dir,
+  { importer = (url) => import(url), isReady = isInstalled } = {},
+) {
+  if (!isReady(dir)) throw new VoiceMissing();
   let KokoroTTS;
   try {
     ({ KokoroTTS } = await importer(entry(dir)));
@@ -64,10 +75,17 @@ export async function loadVoice(dir, { importer = (url) => import(url) } = {}) {
     throw new VoiceMissing();
   }
   if (!KokoroTTS) throw new VoiceMissing();
-  const tts = await KokoroTTS.from_pretrained(KOKORO.model, {
-    dtype: KOKORO.dtype,
-    device: 'cpu',
-  });
+  let tts;
+  try {
+    tts = await KokoroTTS.from_pretrained(KOKORO.model, {
+      dtype: KOKORO.dtype,
+      device: 'cpu',
+    });
+  } catch {
+    throw new VoiceMissing(
+      'The voice install looks unfinished. Run `year-in-review voice-setup` again.',
+    );
+  }
   return {
     async speak(text, { voice, speed, pause }) {
       const parts = [];
@@ -90,7 +108,7 @@ export async function loadVoice(dir, { importer = (url) => import(url) } = {}) {
   };
 }
 
-export async function voiceSetup({ dir, exec, log, importer }) {
+export async function voiceSetup({ dir, exec, log, importer, writeFile }) {
   log(
     `Installing the Kokoro voice (kokoro-js and its packages from npm, plus a ~100 MB model from Hugging Face: about 500 MB in all) into ${dir}. This happens once. Your script never leaves this machine.`,
   );
@@ -104,6 +122,7 @@ export async function voiceSetup({ dir, exec, log, importer }) {
     KOKORO.pkg,
   ]);
   // Loading the model once downloads it into the cache folder.
-  await loadVoice(dir, { importer });
+  await loadVoice(dir, { importer, isReady: () => true });
+  await writeFile(join(dir, READY), '');
   log('The voice is ready.');
 }

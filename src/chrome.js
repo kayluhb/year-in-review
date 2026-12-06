@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { UserError } from './files.js';
 
 const MAC = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -57,7 +58,11 @@ export function launchChrome(path, { spawn, timeoutMs = 15000 }) {
     const fail = (message) => {
       clearTimeout(timer);
       close();
-      reject(new Error(message));
+      // Chrome's last words usually say why, like a missing sandbox.
+      const reason = output.trim().split('\n').slice(-3).join('\n');
+      reject(
+        new UserError(reason ? `${message}\nChrome said:\n${reason}` : message),
+      );
     };
     const timer = setTimeout(
       () =>

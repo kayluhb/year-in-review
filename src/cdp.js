@@ -1,8 +1,11 @@
+import { UserError } from './files.js';
+
 // A small Chrome DevTools Protocol client over Node's built-in WebSocket.
 export function connect(wsUrl, { WebSocket = globalThis.WebSocket } = {}) {
   const socket = new WebSocket(wsUrl);
   const pending = new Map();
   let nextId = 0;
+  let closed = false;
   socket.addEventListener('message', (event) => {
     const message = JSON.parse(event.data);
     const waiter = pending.get(message.id);
@@ -13,12 +16,17 @@ export function connect(wsUrl, { WebSocket = globalThis.WebSocket } = {}) {
     else waiter.resolve(message.result);
   });
   socket.addEventListener('close', () => {
+    closed = true;
     for (const waiter of pending.values())
-      waiter.reject(new Error('Chrome closed the connection.'));
+      waiter.reject(new UserError('Chrome closed the connection.'));
     pending.clear();
   });
   const client = {
     send(method, params, sessionId) {
+      // A send on a closed socket is silently dropped, so it would never
+      // get a reply.
+      if (closed || socket.readyState > 1)
+        return Promise.reject(new UserError('Chrome closed the connection.'));
       const id = ++nextId;
       const message = {
         id,

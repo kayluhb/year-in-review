@@ -5,6 +5,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  rename,
   rm,
   stat,
   writeFile,
@@ -17,7 +18,7 @@ import { run } from '../src/run.js';
 const { exitCode } = await run({
   argv: process.argv.slice(2),
   gh: createGh(),
-  fs: { readFile, writeFile, mkdir, mkdtemp, rm, stat },
+  fs: { readFile, writeFile, mkdir, mkdtemp, rm, stat, rename },
   now: new Date(),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   homedir: homedir(),

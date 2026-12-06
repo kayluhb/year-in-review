@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
 import { findChrome, launchChrome } from '../src/chrome.js';
+import { UserError } from '../src/files.js';
 
 const MAC_CHROME =
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -122,4 +123,19 @@ test('close waits for Chrome to exit before it returns', async () => {
   };
   await chrome.close();
   assert.equal(exited, true);
+});
+
+test('a Chrome that fails to start says why, without a stack trace', async () => {
+  const { spawn } = fakeChrome((child) => {
+    child.stderr.emit(
+      'data',
+      'some startup noise\nRunning as root without --no-sandbox is not supported.\n',
+    );
+    child.emit('exit', 1);
+  });
+  await assert.rejects(launchChrome('/c', { spawn }), (error) => {
+    assert.ok(error instanceof UserError);
+    assert.match(error.message, /Running as root without --no-sandbox/);
+    return true;
+  });
 });

@@ -46,11 +46,30 @@ export function encodeArgs({ audio, out }) {
   ];
 }
 
-function missingTool({ env, platform, exists, which }) {
+// Run a command and collect what it prints.
+function capture(spawn, cmd, args) {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'ignore'] });
+    let stdout = '';
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk;
+    });
+    child.on('error', () => resolve(''));
+    child.on('exit', () => resolve(stdout));
+  });
+}
+
+async function missingTool({ env, platform, exists, which, spawn }) {
   if (typeof WebSocket !== 'function')
     return 'The video needs Node 22.4 or later.';
   if (!which('ffmpeg'))
     return 'The video needs ffmpeg. Install it with `brew install ffmpeg` on macOS, or your package manager on Linux.';
+  const encoders = await capture(spawn, 'ffmpeg', [
+    '-hide_banner',
+    '-encoders',
+  ]);
+  if (!/\blibx264\b/.test(encoders) || !/\baac\b/.test(encoders))
+    return "The ffmpeg here can't make H.264 video (libx264) with AAC audio. Install a full ffmpeg: `brew install ffmpeg` on macOS; on Fedora, ffmpeg from RPM Fusion.";
   if (!findChrome({ env, platform, exists, which }))
     return 'The video needs Google Chrome or Chromium. Install one, or set CHROME_PATH to its path.';
   return null;
@@ -68,7 +87,9 @@ function run(spawn, cmd, args) {
     child.on('exit', (code) =>
       code === 0
         ? resolve()
-        : reject(new Error(`${cmd} failed (code ${code}): ${stderr.trim()}`)),
+        : reject(
+            new UserError(`${cmd} failed (code ${code}): ${stderr.trim()}`),
+          ),
     );
   });
 }
@@ -136,6 +157,68 @@ async function waitForPage(cdp, sessionId) {
   throw new Error('The video page did not load in Chrome.');
 }
 
+// ffmpeg writes to a .part file that replaces the video only once it's
+// complete, so a failed run never clobbers a good earlier video.
+export function startEncoder({ spawn, fs, audio, out }) {
+  const part = `${out}.part.mp4`;
+  const child = spawn(
+    'ffmpeg',
+    ['-hide_banner', '-loglevel', 'error', ...encodeArgs({ audio, out: part })],
+    { stdio: ['pipe', 'ignore', 'pipe'] },
+  );
+  let stderr = '';
+  child.stderr.on('data', (chunk) => {
+    stderr += chunk;
+  });
+  let exited = false;
+  const done = new Promise((resolve, reject) => {
+    child.on('error', (error) =>
+      reject(new UserError(`Could not run ffmpeg: ${error.message}`)),
+    );
+    child.on('exit', (code) => {
+      exited = true;
+      if (code === 0) resolve();
+      else
+        reject(
+          new UserError(
+            `ffmpeg stopped (code ${code}): ${stderr.trim().split('\n').slice(-3).join('\n')}`,
+          ),
+        );
+    });
+  });
+  // Handled here so an early exit is never an unhandled rejection; write()
+  // and finish() report it.
+  let failure = null;
+  done.catch((error) => {
+    failure = error;
+  });
+  // A write after ffmpeg exits fails with EPIPE; `done` carries the reason.
+  child.stdin.on('error', () => {});
+  return {
+    async write(frame) {
+      if (failure) throw failure;
+      if (child.stdin.write(frame)) return;
+      await Promise.race([
+        new Promise((resolve) => child.stdin.once('drain', resolve)),
+        done,
+      ]);
+    },
+    async finish() {
+      child.stdin.end();
+      await done;
+      await fs.rename(part, out);
+    },
+    async abort() {
+      // ffmpeg blocked on a read of its stdin ignores SIGTERM, and the
+      // partial file is thrown away anyway.
+      child.stdin.destroy();
+      if (!exited) child.kill('SIGKILL');
+      await done.catch(() => {});
+      await fs.rm(part, { force: true });
+    },
+  };
+}
+
 async function record(deps, cdp, { page, name, slides, audio, out }) {
   const [width, height] = FORMATS[name];
   const { sessionId, targetId } = await openPage(cdp, { width, height });
@@ -144,59 +227,40 @@ async function record(deps, cdp, { page, name, slides, audio, out }) {
   await evaluate(cdp, sessionId, `__yir.setFormat(${JSON.stringify(name)})`);
   const settleMs = await evaluate(cdp, sessionId, '__yir.settleMs');
 
-  const ffmpeg = deps.spawn(
-    'ffmpeg',
-    ['-hide_banner', '-loglevel', 'error', ...encodeArgs({ audio, out })],
-    {
-      stdio: ['pipe', 'ignore', 'pipe'],
-    },
-  );
-  let stderr = '';
-  ffmpeg.stderr.on('data', (chunk) => {
-    stderr += chunk;
-  });
-  const done = new Promise((resolve, reject) => {
-    ffmpeg.on('error', reject);
-    ffmpeg.on('exit', (code) =>
-      code === 0
-        ? resolve()
-        : reject(new Error(`ffmpeg failed (code ${code}): ${stderr.trim()}`)),
-    );
-  });
-  const write = (frame) =>
-    ffmpeg.stdin.write(frame)
-      ? Promise.resolve()
-      : new Promise((resolve) => ffmpeg.stdin.once('drain', resolve));
-
+  const encoder = startEncoder({ spawn: deps.spawn, fs: deps.fs, audio, out });
   const tooBig = [];
-  for (const [k, slide] of slides.entries()) {
-    deps.progress(`Recording ${name}: slide ${k + 1} of ${slides.length}`);
-    const prev = k > 0 ? slides[k - 1].id : null;
-    const frames = Math.round(slide.duration * FPS);
-    let last = null;
-    for (let f = 0; f < frames; f += 1) {
-      const ms = (f * 1000) / FPS;
-      // After the slide settles nothing moves, so the last frame is reused.
-      if (!last || ms <= settleMs) {
-        await evaluate(
-          cdp,
-          sessionId,
-          `__yir.seek(${JSON.stringify(slide.id)}, ${ms}, ${JSON.stringify(prev)})`,
-        );
-        if (f === 0 && !(await evaluate(cdp, sessionId, '__yir.fits()')))
-          tooBig.push(slide.id);
-        const { data } = await cdp.send(
-          'Page.captureScreenshot',
-          { format: 'jpeg', quality: 92 },
-          sessionId,
-        );
-        last = Buffer.from(data, 'base64');
+  try {
+    for (const [k, slide] of slides.entries()) {
+      deps.progress(`Recording ${name}: slide ${k + 1} of ${slides.length}`);
+      const prev = k > 0 ? slides[k - 1].id : null;
+      const frames = Math.round(slide.duration * FPS);
+      let last = null;
+      for (let f = 0; f < frames; f += 1) {
+        const ms = (f * 1000) / FPS;
+        // After the slide settles nothing moves, so the last frame is reused.
+        if (!last || ms <= settleMs) {
+          await evaluate(
+            cdp,
+            sessionId,
+            `__yir.seek(${JSON.stringify(slide.id)}, ${ms}, ${JSON.stringify(prev)})`,
+          );
+          if (f === 0 && !(await evaluate(cdp, sessionId, '__yir.fits()')))
+            tooBig.push(slide.id);
+          const { data } = await cdp.send(
+            'Page.captureScreenshot',
+            { format: 'jpeg', quality: 92 },
+            sessionId,
+          );
+          last = Buffer.from(data, 'base64');
+        }
+        await encoder.write(last);
       }
-      await write(last);
     }
+    await encoder.finish();
+  } catch (error) {
+    await encoder.abort();
+    throw error;
   }
-  ffmpeg.stdin.end();
-  await done;
   await cdp.send('Target.closeTarget', { targetId });
   return tooBig;
 }
@@ -212,7 +276,7 @@ export async function videoCommand(
     log(`Unknown format "${unknown}". Use vertical, square or wide.`);
     return 1;
   }
-  const missing = missingTool(deps);
+  const missing = await missingTool(deps);
   if (missing) {
     log(missing);
     return 1;
@@ -245,6 +309,14 @@ export async function videoCommand(
 
   const html = renderSite({ ...project, assets: loadAssets(), mode: 'video' });
   const texts = slideTexts(html);
+  if (texts.duplicates.length) {
+    log(
+      texts.duplicates
+        .map((id) => `Two slides share the id "${id}". Rename one project.`)
+        .join('\n'),
+    );
+    return 1;
+  }
   let settings = null;
   if (!silent) {
     settings = checkNarration(narration, texts, { style, voice });
@@ -263,7 +335,10 @@ export async function videoCommand(
   let speaker = null;
   if (!silent) {
     try {
-      speaker = await loadVoice(voiceDir(deps), { importer: deps.importer });
+      speaker = await loadVoice(voiceDir(deps), {
+        importer: deps.importer,
+        isReady: (dir) => deps.exists(join(dir, 'ready')),
+      });
     } catch (error) {
       if (!(error instanceof VoiceMissing)) throw error;
       log(error.message);
