@@ -85,9 +85,11 @@ Give the path to `index.html`, the headline numbers, and any caveats. Remind the
 
 Offer to turn the site into videos with a voiceover: vertical (phones), square (feeds, chat) and wide (meetings). Only go ahead if they want it.
 
-1. **Style and voice.** Ask which style: `trailer` (the default: short, dramatic lines with `…` for pauses) or `plain` (calm, full sentences, good for a meeting). They can also pick a Kokoro voice; the defaults are `am_michael` for `trailer` and `af_heart` for `plain`. Neither style imitates a real person, and a style is never named after one ("like Shatner"). If they ask for a celebrity voice, say no and offer a genre instead.
+1. **Style and voice.** Ask which style: `trailer` (the default: short, punchy lines) or `plain` (calm, full sentences, good for a meeting). They can also pick a Kokoro voice; the defaults are `am_michael` for `trailer` and `af_heart` for `plain`. Neither style imitates a real person, and a style is never named after one ("like Shatner"). If they ask for a celebrity voice, say no and offer a genre instead.
 2. **Voice setup.** If the voice isn't installed, `video` says to run `voice-setup`. Ask first: it downloads about 750 MB once, from npm and Hugging Face. After that the voice runs on their machine. If they'd rather not, offer `--silent`.
-3. **Write `narration.json`** next to `story.json`. Give one line per slide id. Use only what's on that slide, and write numbers as digits, the way the slide shows them. For a project, mention only its big number, its tiles and its first 3 highlights: the videos show at most 3 cards (4 in vertical). Not every slide needs a line.
+3. **Write `narration.json`** next to `story.json`. Give one line per slide id. Use only what's on that slide, and write numbers as digits, the way the slide shows them. For a project, mention only its big number, its tiles and its first 3 highlights: the videos show at most 3 cards (4 in vertical). Lead a project line with what it does or its outcome, not its PR count. Not every slide needs a line.
+
+   Write each line to flow as one spoken sentence, with commas and colons. A `…` adds a pause in `trailer`: use one only between two separate thoughts, never inside a phrase (not "That's a wrap… on 2026").
 
    ```json
    {
@@ -95,8 +97,8 @@ Offer to turn the site into videos with a voiceover: vertical (phones), square (
      "voice": "am_michael",
      "confirmed": false,
      "lines": {
-       "cover": "In a year of pull requests… Octo Person.",
-       "project:Gifts": "Gifts… 590 people picked a gift."
+       "cover": "In a year of pull requests, one engineer: Octo Person.",
+       "project:Gifts": "Gifts: 590 people picked a gift."
      }
    }
    ```
