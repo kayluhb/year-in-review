@@ -6,14 +6,14 @@ test('a slide lasts lead-in + line + tail, at least 3 s', () => {
   const { slides } = timeline(
     ['a', 'b'],
     new Map([
-      ['a', 2.0],
+      ['a', 2.5],
       ['b', 1.0],
     ]),
   );
-  assert.equal(slides[0].duration, 3.3);
+  assert.equal(slides[0].duration, 3.5);
   assert.equal(slides[0].lineAt, 0.5);
   assert.equal(slides[1].duration, 3);
-  assert.equal(slides[1].lineAt, 3.8);
+  assert.equal(slides[1].lineAt, 4);
 });
 
 test('slides without a line hold for 3 s and start where the last ended', () => {
@@ -22,11 +22,11 @@ test('slides without a line hold for 3 s and start where the last ended', () => 
     slides.map(({ start, duration, lineAt }) => [start, duration, lineAt]),
     [
       [0, 3, null],
-      [3, 5.3, 3.5],
-      [8.3, 3, null],
+      [3, 5, 3.5],
+      [8, 3, null],
     ],
   );
-  assert.equal(total, 11.3);
+  assert.equal(total, 11);
 });
 
 test('times are whole frames', () => {
@@ -67,7 +67,7 @@ test('mixArgs delays each line in ms and never normalizes', () => {
   );
   const filter = args[args.indexOf('-filter_complex') + 1];
   assert.match(filter, /adelay=500\|500/);
-  assert.match(filter, /adelay=4300\|4300/);
+  assert.match(filter, /adelay=4000\|4000/);
   assert.match(filter, /amix=inputs=2:normalize=0/);
   assert.match(filter, new RegExp(`apad=whole_dur=${total}`));
   assert.deepEqual(args.slice(-4), ['-ar', '48000', '-y', '/t/audio.wav']);

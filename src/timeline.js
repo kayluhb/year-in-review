@@ -1,6 +1,6 @@
 const FPS = 30;
 const LEAD_IN = 0.5;
-const TAIL = 0.8;
+const TAIL = 0.5;
 const MIN = 3;
 
 // Whole frames, rounded up so a line is never cut short. The tiny nudge

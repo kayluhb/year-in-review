@@ -28,8 +28,8 @@ test('a valid narration has no errors', () => {
   );
   assert.deepEqual(result.errors, []);
   assert.equal(result.voice, 'am_onyx');
-  assert.equal(result.speed, 0.9);
-  assert.equal(result.pause, 350);
+  assert.equal(result.speed, 1.0);
+  assert.equal(result.pause, 200);
   assert.equal(result.lines.get('project:Gifts'), '590 people picked a gift.');
 });
 
