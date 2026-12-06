@@ -1,26 +1,33 @@
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fetchYear } from './fetch.js';
+import { readJson, UserError } from './files.js';
 import { GhError } from './gh.js';
 import { loadAssets, renderSite } from './render.js';
 import { validateStory } from './story.js';
+import { videoCommand } from './video.js';
+import { voiceDir, voiceSetup } from './voice.js';
 
-const USAGE = `Usage: year-in-review <fetch|build> [options]
+const USAGE = `Usage: year-in-review <fetch|build|video|voice-setup> [options]
 
   fetch             Read your year from GitHub into stats.json and prs.json
   build             Check story.json and write index.html
+  video             Turn the site into videos, spoken from narration.json
+  voice-setup       Install the voice for the video (once, about 500 MB)
 
 Options:
   --year YYYY       The year (default: this year)
   --org NAME        Only count work in this org; repeat for more (fetch only)
-  --out DIR         Where the files live (default: ~/year-in-review/<year>)`;
+  --out DIR         Where the files live (default: ~/year-in-review/<year>)
+  --formats LIST    Videos to make: vertical,square,wide (default: all three)
+  --style NAME      Voice style: trailer or plain (overrides narration.json)
+  --voice NAME      A Kokoro voice, like am_onyx (overrides narration.json)
+  --silent          Make the videos without a voice`;
 
 const GH_MESSAGES = {
   not_installed: 'year-in-review needs the GitHub CLI: https://cli.github.com',
   not_authenticated: 'Run `gh auth login` first.',
 };
-
-class UserError extends Error {}
 
 const GITHUB_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
@@ -32,25 +39,13 @@ function parse(argv) {
       year: { type: 'string' },
       org: { type: 'string', multiple: true },
       out: { type: 'string' },
+      formats: { type: 'string' },
+      style: { type: 'string' },
+      voice: { type: 'string' },
+      silent: { type: 'boolean' },
     },
   });
   return { command: positionals[0], ...values };
-}
-
-async function readJson(fs, path, hint) {
-  let text;
-  try {
-    text = await fs.readFile(path, 'utf8');
-  } catch (error) {
-    if (error.code === 'ENOENT')
-      throw new UserError(`Missing ${path}: ${hint}`);
-    throw error;
-  }
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new UserError(`${path} is not valid JSON.`);
-  }
 }
 
 async function fetchCommand(
@@ -136,6 +131,32 @@ export async function run(deps) {
     }
     if (args.command === 'build')
       return { exitCode: await buildCommand(deps, options) };
+    if (args.command === 'video')
+      return {
+        exitCode: await videoCommand(deps, {
+          ...options,
+          formats: args.formats?.split(',').map((f) => f.trim()),
+          style: args.style,
+          voice: args.voice,
+          silent: args.silent ?? false,
+        }),
+      };
+    if (args.command === 'voice-setup') {
+      try {
+        await voiceSetup({
+          dir: voiceDir({ env: deps.env, homedir }),
+          exec: deps.exec,
+          log,
+          importer: deps.importer,
+        });
+        return { exitCode: 0 };
+      } catch (error) {
+        log(
+          `The voice setup failed: ${error.message}\nCheck your connection, then run \`year-in-review voice-setup\` again.`,
+        );
+        return { exitCode: 1 };
+      }
+    }
     log(USAGE);
     return { exitCode: 1 };
   } catch (error) {
