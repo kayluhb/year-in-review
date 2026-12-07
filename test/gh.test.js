@@ -66,6 +66,27 @@ test('gives up after maxRetries', async () => {
   assert.equal(calls.length, 4);
 });
 
+test('retries a GitHub 502 or 504 after a short wait', async () => {
+  const { exec, calls } = fakeExec([
+    fail('gh: HTTP 502'),
+    fail('gh: HTTP 504'),
+    ok({ data: { ok: true } }),
+  ]);
+  const { sleep, sleeps } = noSleep();
+  const gh = createGh({ exec, sleep });
+  assert.deepEqual(await gh.graphql('q'), { ok: true });
+  assert.equal(calls.length, 3);
+  assert.deepEqual(sleeps, [5_000, 5_000]);
+});
+
+test('gives up on a GitHub 502 after maxRetries', async () => {
+  const responses = Array.from({ length: 10 }, () => fail('gh: HTTP 502'));
+  const { exec, calls } = fakeExec(responses);
+  const gh = createGh({ exec, sleep: noSleep().sleep, maxRetries: 3 });
+  await assert.rejects(gh.graphql('q'), { code: 'failed' });
+  assert.equal(calls.length, 4);
+});
+
 test('not installed', async () => {
   const err = Object.assign(new Error('spawn gh ENOENT'), { code: 'ENOENT' });
   const { exec } = fakeExec([err]);

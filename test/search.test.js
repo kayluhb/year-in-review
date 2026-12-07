@@ -32,9 +32,10 @@ function fakeSearch(perDay, nodeFor = () => ({})) {
     queries.push(query);
     const [, from, to] = query.match(/created:(\S+)\.\.(\S+?)[\s"]/);
     const after = Number(query.match(/after: "(\d+)"/)?.[1] ?? 0);
+    const first = Number(query.match(/first: (\d+)/)[1]);
     const all = prsIn(from, to);
     const reachable = all.slice(0, 1000);
-    const nodes = reachable.slice(after, after + 100);
+    const nodes = reachable.slice(after, after + first);
     const end = after + nodes.length;
     return {
       search: {
@@ -69,12 +70,14 @@ test('searchQualifiers adds one org: per org', () => {
   );
 });
 
-test('fetchPrs pages a 250-PR month in three requests', async () => {
+// 100 PRs with diff stats on one page can pass GitHub's ~10s limit and come back as a 502.
+test('fetchPrs pages a 250-PR month 50 at a time', async () => {
   const { gh, queries } = fakeSearch(spread('2026-03-01', '2026-03-31', 250));
   const { prs, capped } = await fetchPrs(gh, opts);
   assert.equal(prs.length, 250);
   assert.equal(new Set(prs.map((pr) => pr.id)).size, 250);
-  assert.equal(queries.length, 3);
+  assert.equal(queries.length, 5);
+  assert.ok(queries.every((q) => q.includes('first: 50')));
   assert.deepEqual(capped, []);
 });
 

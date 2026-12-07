@@ -2,7 +2,8 @@ import { earlierMonth as earlier, monthEnd } from './months.js';
 
 // GitHub search returns at most this many results, however large issueCount is.
 export const SEARCH_CAP = 1000;
-const PAGE_SIZE = 100;
+// 100 PRs with diff stats on one page can pass GitHub's ~10s limit and come back as a 502.
+const PAGE_SIZE = 50;
 const DAY_MS = 86_400_000;
 
 const addDays = (date, n) =>
