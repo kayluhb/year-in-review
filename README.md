@@ -11,10 +11,18 @@ One slide per screen, in this order:
 - **Cover:** your name, the year and your merged PR count.
 - **Volume:** PRs merged and opened, reviews, repos, and your busiest day.
 - **Per month:** a bar chart with the peak month called out.
+- **When I ship:** the hour you open the most PRs, with a night-owl or early-bird label if it fits, weekend PRs, and how much happens outside 9 to 6.
+- **Longest streak:** your longest run of weekdays in a row with a PR.
+- **Time to merge:** your median, plus your fastest merge and your longest-open PR.
+- **The code:** lines added and deleted (and a call-out if you deleted more than you wrote), your biggest and smallest PR, and your top languages.
+- **Word of the year:** the word your PR titles start with most.
 - **New systems:** the projects you started this year.
 - **Projects:** one slide per project you feature, with its numbers, what it is, and highlights.
 - **How I work:** the share of your commits co-written with an AI agent, if any.
+- **Bookends:** your first and last PR of the year.
 - **Sign-off:** your name and an optional closing line.
+
+Slides without enough data to say anything skip themselves, and you can leave out any slide but the cover and sign-off. Big numbers count up as you scroll.
 
 ## Wait, what is this?
 
@@ -45,7 +53,7 @@ You need [Node 22.4+](https://nodejs.org) and the [GitHub CLI](https://cli.githu
 /year-in-review 2026, just my work in the acme org
 ```
 
-Fetching takes a few minutes for a heavy GitHub user. Then Claude walks you through your projects, and builds `~/year-in-review/<year>/index.html`. Open it in a browser. Ask Claude for changes and it rebuilds.
+Fetching takes a few minutes for a heavy GitHub user. Times of day use your computer's timezone; to use another, fetch with `TZ` set, like `TZ=America/Chicago`. Then Claude walks you through your projects, and builds `~/year-in-review/<year>/index.html`. Open it in a browser. Ask Claude for changes and it rebuilds.
 
 The script also runs on its own:
 
@@ -93,6 +101,7 @@ You need [Google Chrome](https://www.google.com/chrome/) or Chromium and [ffmpeg
 - The site makes no network requests when you open it. Even the fonts are built in.
 - `voice-setup` downloads the voice once from npm and Hugging Face. After that, the voice runs on your machine: your script isn't sent anywhere to be spoken.
 - The site names the projects you confirm, including private repos. Read it before you share it.
+- The site also shows a few PR titles (first, last, fastest, biggest) and when you tend to work. You can hide any of those slides.
 
 ## Development
 
