@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { loadAssets, renderSite } from '../src/render.js';
+import {
+  formatDuration,
+  formatHour,
+  loadAssets,
+  renderSite,
+} from '../src/render.js';
+import { fun } from './fixtures/fun.js';
 import { prsFile } from './fixtures/prs.js';
 import { stats } from './fixtures/stats.js';
 import { story } from './fixtures/story.js';
@@ -189,8 +195,20 @@ test('a project id survives escaping', () => {
   );
 });
 
-test('site mode adds no script and no video class', () => {
-  assert.doesNotMatch(render(), /<script|class="video"/);
+test('site mode inlines the count-up script and no video class', () => {
+  const html = render();
+  assert.match(html, /yirCountText/);
+  assert.match(html, /IntersectionObserver/);
+  assert.doesNotMatch(html, /class="video"|__yir/);
+  // The final numbers are in the HTML; the script only animates toward them.
+  assert.match(html, /<div class="huge" style="--chars:1">3<\/div>/);
+});
+
+test('video mode shares the count-up code but not the site script', () => {
+  const html = render({ mode: 'video' });
+  assert.match(html, /yirCountText/);
+  assert.match(html, /__yir/);
+  assert.doesNotMatch(html, /IntersectionObserver/);
 });
 
 test('video mode inlines the video css and script', () => {
@@ -198,4 +216,120 @@ test('video mode inlines the video css and script', () => {
   assert.match(html, /<html lang="en" class="video">/);
   assert.match(html, /<style id="video-css">/);
   assert.match(html, /<script>/);
+});
+
+const funStats = () => ({
+  ...stats(),
+  timeZone: 'America/Chicago',
+  fun: fun(),
+});
+
+test('fun slides render in order when stats have fun', () => {
+  const ids = slideIds(render({ stats: funStats() }));
+  const at = ids.indexOf('per-month');
+  assert.deepEqual(ids.slice(at, at + 4), [
+    'per-month',
+    'rhythm',
+    'streak',
+    'speed',
+  ]);
+});
+
+test('a null fun key skips its slide', () => {
+  const st = funStats();
+  st.fun.streak = null;
+  assert.ok(!slideIds(render({ stats: st })).includes('streak'));
+});
+
+test('hidden slides are dropped', () => {
+  const s = story();
+  s.hide = ['per-month', 'rhythm'];
+  const ids = slideIds(render({ stats: funStats(), story: s }));
+  assert.ok(!ids.includes('per-month'));
+  assert.ok(!ids.includes('rhythm'));
+  assert.ok(ids.includes('streak'));
+});
+
+test('fun slides escape PR titles', () => {
+  const html = render({ stats: funStats() });
+  assert.ok(!html.includes('<img src=x'));
+  assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));
+});
+
+test('the rhythm slide shows the label, peak hour and timezone', () => {
+  const html = render({ stats: funStats() });
+  assert.match(html, /<h2>Night owl<\/h2>/);
+  assert.match(html, />2pm</);
+  assert.match(html, /Times in America\/Chicago\./);
+});
+
+test('formatHour and formatDuration', () => {
+  assert.equal(formatHour(0), '12am');
+  assert.equal(formatHour(12), '12pm');
+  assert.equal(formatHour(15), '3pm');
+  assert.equal(formatDuration(10_000), 'under 1 min');
+  assert.equal(formatDuration(60_000), '1 min');
+  assert.equal(formatDuration(90 * 60_000), '2 h');
+  assert.equal(formatDuration(47 * 3_600_000), '47 h');
+  assert.equal(formatDuration(50 * 3_600_000), '2 days');
+});
+
+test('the full fun deck has every slide in order', () => {
+  assert.deepEqual(slideIds(render({ stats: funStats() })), [
+    'cover',
+    'volume',
+    'per-month',
+    'rhythm',
+    'streak',
+    'speed',
+    'code',
+    'verb',
+    'new-systems',
+    'project:Gifts',
+    'project:Storefront',
+    'how-i-work',
+    'bookends',
+    'sign-off',
+  ]);
+});
+
+test('the code slide leads with deletions when net-negative', () => {
+  const html = render({ stats: funStats() });
+  assert.match(html, /<h2>Top genre: TypeScript<\/h2>/);
+  assert.match(html, />60,610</);
+  assert.match(html, /lines deleted\. More than I added\./);
+  assert.match(html, /−12,400/);
+  assert.match(html, /\+1,200 \/ −300/);
+});
+
+test('the code slide leads with additions when net-positive', () => {
+  const st = funStats();
+  Object.assign(st.fun.code, { added: 900, deleted: 100, net: 800 });
+  const html = render({ stats: st });
+  assert.match(html, />900</);
+  assert.match(html, /lines added\./);
+  assert.match(html, /\+800/);
+});
+
+test('the code slide leaves out the genre with no languages and cards with no PRs', () => {
+  const st = funStats();
+  Object.assign(st.fun.code, { languages: [], biggest: null, smallest: null });
+  const html = render({ stats: st });
+  assert.ok(slideIds(html).includes('code'));
+  assert.doesNotMatch(html, /Top genre/);
+  assert.doesNotMatch(html, /Biggest PR/);
+});
+
+test('the verb slide quotes the word', () => {
+  const html = render({ stats: funStats() });
+  assert.match(html, /“fix”/);
+  assert.match(html, /started 212 of my PR titles\./);
+  assert.match(html, /“add”/);
+});
+
+test('bookends shows both PRs with local dates', () => {
+  const html = render({ stats: funStats() });
+  assert.match(html, /First PR · Jan 3/);
+  assert.match(html, /Last PR · Dec 19/);
+  assert.match(html, /Ship it \(acme\/web\)/);
 });

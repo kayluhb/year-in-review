@@ -23,6 +23,8 @@ function fakeSearch(perDay, nodeFor = () => ({})) {
         createdAt: `${date}T12:00:00Z`,
         mergedAt: `${date}T13:00:00Z`,
         repository: { nameWithOwner: 'acme/web' },
+        additions: 10,
+        deletions: 2,
         ...nodeFor(date, i),
       })),
     );
@@ -132,9 +134,17 @@ test('fetchPrs maps id, repo and state', async () => {
     state: 'merged',
     createdAt: '2026-03-02T12:00:00Z',
     mergedAt: '2026-03-02T13:00:00Z',
+    additions: 10,
+    deletions: 2,
   });
   assert.equal(prs[1].state, 'closed');
   assert.equal(prs[1].mergedAt, null);
+});
+
+test('fetchPrs asks for line counts', async () => {
+  const { gh, queries } = fakeSearch({ '2026-03-02': 1 });
+  await fetchPrs(gh, opts);
+  assert.match(queries[0], /mergedAt additions deletions/);
 });
 
 test('fetchPrs sends org qualifiers', async () => {

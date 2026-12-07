@@ -27,6 +27,8 @@ export function loadAssets(dir = TEMPLATE) {
     css: readFileSync(`${dir}site.css`, 'utf8'),
     videoCss: readFileSync(`${dir}video.css`, 'utf8'),
     videoJs: readFileSync(`${dir}video.js`, 'utf8'),
+    countJs: readFileSync(`${dir}count.js`, 'utf8'),
+    siteJs: readFileSync(`${dir}site.js`, 'utf8'),
     fonts: Object.fromEntries(
       FONTS.map(([, , file]) => [
         file,
@@ -54,6 +56,19 @@ const dayLabel = (iso) =>
     day: 'numeric',
     timeZone: 'UTC',
   });
+
+const HOUR_MS = 3_600_000;
+const capitalize = (text) => text[0].toUpperCase() + text.slice(1);
+
+export const formatHour = (hour) =>
+  `${hour % 12 || 12}${hour < 12 ? 'am' : 'pm'}`;
+
+export function formatDuration(ms) {
+  if (ms < 60_000) return 'under 1 min';
+  if (ms < HOUR_MS) return `${Math.round(ms / 60_000)} min`;
+  if (ms < 48 * HOUR_MS) return `${Math.round(ms / HOUR_MS)} h`;
+  return `${Math.round(ms / (24 * HOUR_MS))} days`;
+}
 
 const slide = (gradient, label, body, id) =>
   `<section class="slide ${gradient}" aria-label="${esc(label)}" data-slide="${esc(id)}">\n  <div class="inner">\n${body}\n  </div>\n</section>`;
@@ -129,6 +144,126 @@ function chart(stats) {
 </div>
 <p class="source">Counted by the month each PR was opened.</p>`,
     'per-month',
+  );
+}
+
+const prCard = (heading, { title, repo }, detail) =>
+  `<div class="card"><h3>${esc(heading)}</h3><p>${esc(title)} (${esc(repo)})${detail ? `: ${esc(detail)}` : ''}</p></div>`;
+
+function rhythm(data, stats) {
+  const max = Math.max(...data.hours);
+  const bars = data.hours
+    .map(
+      (v, hour) =>
+        `<div class="bar${hour === data.peakHour ? ' peak' : ''}" style="--v:${v}"></div>`,
+    )
+    .join('');
+  const axis = data.hours
+    .map((_, hour) => `<span>${hour % 6 ? '' : formatHour(hour)}</span>`)
+    .join('');
+  const described = data.hours
+    .map((v, hour) => `${formatHour(hour)} ${v}`)
+    .join(', ');
+  return slide(
+    'g-rhythm',
+    'When I ship',
+    `<div class="eyebrow">When I ship</div>
+<h2>${esc(data.label ? capitalize(data.label) : 'Peak hour')}</h2>
+${huge(formatHour(data.peakHour))}
+<p class="lede">my busiest hour for opening PRs.</p>
+<div style="--max:${max};--n:24">
+<div class="chart hours" role="img" aria-label="Bar chart of PRs opened by hour: ${described}">${bars}</div>
+<div class="months" aria-hidden="true">${axis}</div>
+</div>
+<div class="stats">${statTile(fmt(data.weekend), 'PRs opened on weekends')}${statTile(`${data.afterHoursPct}%`, 'opened outside 9am–6pm')}</div>
+<p class="source">Times in ${esc(stats.timeZone)}. Every PR opened in ${stats.year}.</p>`,
+    'rhythm',
+  );
+}
+
+function streak(data) {
+  return slide(
+    'g-streak',
+    'Longest streak',
+    `<div class="eyebrow">Longest streak</div>
+${huge(fmt(data.days))}
+<p class="lede">weekdays in a row with a PR.</p>
+<p class="soft">${dayLabel(data.from)} to ${dayLabel(data.to)}</p>
+<p class="source">Weekends don't break a streak.</p>`,
+    'streak',
+  );
+}
+
+function speed(data, stats) {
+  return slide(
+    'g-speed',
+    'Time to merge',
+    `<div class="eyebrow">Time to merge</div>
+${huge(formatDuration(data.medianMs))}
+<p class="lede">my median time from opening a PR to merging it.</p>
+<div class="cards">${prCard('Fastest', data.fastest, formatDuration(data.fastest.ms))}${prCard('Longest open', data.slowest, formatDuration(data.slowest.ms))}</div>
+<p class="source">Merged PRs opened in ${stats.year}.</p>`,
+    'speed',
+  );
+}
+
+function code(data) {
+  const negative = data.net < 0;
+  const lines = (pr) => `+${fmt(pr.additions)} / −${fmt(pr.deletions)}`;
+  const tiles = [
+    negative
+      ? statTile(fmt(data.added), 'lines added')
+      : statTile(fmt(data.deleted), 'lines deleted'),
+    statTile(
+      negative ? `−${fmt(-data.net)}` : `+${fmt(data.net)}`,
+      'net lines',
+    ),
+    ...data.languages.map(({ name, pct }) => statTile(`${pct}%`, name)),
+  ];
+  const cards = [
+    data.biggest && prCard('Biggest PR', data.biggest, lines(data.biggest)),
+    data.smallest && prCard('Smallest PR', data.smallest, lines(data.smallest)),
+  ].filter(Boolean);
+  const [top] = data.languages;
+  return slide(
+    'g-code',
+    'The code',
+    `<div class="eyebrow">The code</div>
+${top ? `<h2>Top genre: ${esc(top.name)}</h2>\n` : ''}${huge(fmt(negative ? data.deleted : data.added))}
+<p class="lede">${negative ? 'lines deleted. More than I added.' : 'lines added.'}</p>
+<div class="stats">${tiles.join('')}</div>
+${cards.length ? `<div class="cards">${cards.join('')}</div>` : ''}
+<p class="source">Lines in merged PRs, not counting dependency bumps. Languages are each repo's main language.</p>`,
+    'code',
+  );
+}
+
+const quoted = (word) => `“${word}”`;
+
+function verb(data) {
+  const tiles = data.runnersUp.map(({ word, count }) =>
+    statTile(quoted(word), `${fmt(count)} PRs`),
+  );
+  return slide(
+    'g-verb',
+    'Word of the year',
+    `<div class="eyebrow">Word of the year</div>
+${huge(quoted(data.word))}
+<p class="lede">started ${fmt(data.count)} of my PR titles.</p>
+${tiles.length ? `<div class="stats">${tiles.join('')}</div>` : ''}
+<p class="source">First word of each PR title, after any ticket or type prefix.</p>`,
+    'verb',
+  );
+}
+
+function bookends(data) {
+  return slide(
+    'g-bookends',
+    'Bookends',
+    `<div class="eyebrow">Bookends</div>
+<h2>First and last</h2>
+<div class="cards bookends">${prCard(`First PR · ${dayLabel(data.first.date)}`, data.first)}${prCard(`Last PR · ${dayLabel(data.last.date)}`, data.last)}</div>`,
+    'bookends',
   );
 }
 
@@ -231,15 +366,25 @@ export function renderSite({ stats, story, prsFile, assets, mode = 'site' }) {
     0,
   );
 
+  const fun = stats.fun ?? {};
+  const hidden = new Set(story.hide ?? []);
   const slides = [
     cover(stats, story),
     volume(stats),
     stats.merged > 0 && chart(stats),
+    fun.rhythm && rhythm(fun.rhythm, stats),
+    fun.streak && streak(fun.streak),
+    fun.speed && speed(fun.speed, stats),
+    fun.code && code(fun.code),
+    fun.verb && verb(fun.verb),
     isNew.length > 0 && newSystems(isNew),
     ...featured.map(projectSlide),
     coauthored > 0 && stats.commits.total > 0 && howIWork(stats, coauthored),
+    fun.bookends && bookends(fun.bookends),
     signOff(stats, story),
-  ].filter(Boolean);
+  ].filter(
+    (html) => html && !hidden.has(html.match(/data-slide="([^"]*)"/)[1]),
+  );
 
   const fontFaces = FONTS.map(
     ([family, weight, file]) =>
@@ -260,7 +405,11 @@ ${assets.css}
 <body>
 <main>
 ${slides.join('\n\n')}
-</main>${video ? `\n<script>\n${assets.videoJs}\n</script>` : ''}
+</main>
+<script>
+${assets.countJs}
+${video ? assets.videoJs : assets.siteJs}
+</script>
 </body>
 </html>
 `;

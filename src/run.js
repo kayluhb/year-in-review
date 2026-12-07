@@ -48,8 +48,19 @@ function parse(argv) {
   return { command: positionals[0], ...values };
 }
 
+// A timezone Intl can't use (Node reports an empty TZ as "Etc/Unknown")
+// becomes UTC, which the fetch then flags as a caveat.
+function usableTimeZone(timeZone) {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone });
+    return timeZone;
+  } catch {
+    return 'UTC';
+  }
+}
+
 async function fetchCommand(
-  { gh, fs, now, sleep, log, progress },
+  { gh, fs, now, sleep, log, progress, timeZone = 'UTC' },
   { year, orgs, dir },
 ) {
   const { stats, prsFile } = await fetchYear(gh, {
@@ -58,6 +69,7 @@ async function fetchCommand(
     now,
     sleep,
     progress,
+    timeZone: usableTimeZone(timeZone),
   });
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(
@@ -71,6 +83,7 @@ async function fetchCommand(
   log(
     [
       `${year}${stats.partial ? ' so far' : ''}: ${stats.opened} PRs opened, ${stats.merged} merged, ${stats.reviews} reviews, ${stats.repos} repos.`,
+      `Times in ${stats.timeZone}.`,
       ...stats.caveats.map((caveat) => `Caveat: ${caveat}`),
       `Wrote ${join(dir, 'stats.json')} and ${join(dir, 'prs.json')}.`,
       `Next: write ${join(dir, 'story.json')}, then run \`year-in-review build\`.`,
@@ -103,6 +116,11 @@ async function buildCommand({ fs, log }, { dir }) {
     [
       `Wrote ${path}`,
       ...warnings.map(({ where, text }) => `Check: ${where}: "${text}"`),
+      ...('fun' in stats
+        ? []
+        : [
+            'Note: stats.json is from an older version. Run `year-in-review fetch` again to add the rhythm, streak, speed, code, word and bookends slides.',
+          ]),
     ].join('\n'),
   );
   return 0;

@@ -35,7 +35,10 @@ function fakeGh({
       if (query.includes('repository(')) {
         const data = {};
         for (const [, alias] of query.matchAll(/(r\d+): repository/g))
-          data[alias] = { createdAt: '2024-05-01T00:00:00Z' };
+          data[alias] = {
+            createdAt: '2024-05-01T00:00:00Z',
+            primaryLanguage: alias === 'r0' ? { name: 'Go' } : null,
+          };
         for (const [, alias] of query.matchAll(/(f\d+): search/g))
           data[alias] = { nodes: [{ createdAt: '2025-02-01T00:00:00Z' }] };
         return data;
@@ -111,12 +114,22 @@ test('fetchRepoInfo batches 45 repos into 3 queries', async () => {
   assert.deepEqual(info['acme/r44'], {
     createdAt: '2024-05-01T00:00:00Z',
     firstPrAt: '2025-02-01T00:00:00Z',
+    language: null,
   });
   assert.ok(gh.graphqlCalls[0].includes('repo:acme/r0 sort:created-asc'));
 });
 
+test('fetchRepoInfo reads the primary language', async () => {
+  const gh = fakeGh();
+  const info = await fetchRepoInfo(gh, 'octo', ['acme/go', 'acme/none']);
+  assert.match(gh.graphqlCalls[0], /createdAt primaryLanguage \{ name \}/);
+  assert.equal(info['acme/go'].language, 'Go');
+  assert.equal(info['acme/none'].language, null);
+});
+
 const deps = {
   year: 2025,
+  timeZone: 'America/Chicago',
   now: new Date('2026-11-09T00:00:00Z'),
   sleep: async () => {},
   progress: () => {},
@@ -171,6 +184,7 @@ test('fetchYear stats contain no per-repo data', async () => {
     'busiestDay',
     'caveats',
     'commits',
+    'fun',
     'generatedAt',
     'login',
     'merged',
@@ -181,9 +195,31 @@ test('fetchYear stats contain no per-repo data', async () => {
     'perMonth',
     'repos',
     'reviews',
+    'timeZone',
     'year',
   ]);
   assert.equal(stats.merged, 1);
   assert.equal(prsFile.prs[0].id, 'acme/web#1');
   assert.ok(prsFile.repos['acme/web'].createdAt);
+});
+
+test('fetchYear stores the timezone and fun stats', async () => {
+  const { stats } = await fetchYear(fakeGh(), { ...deps, orgs: [] });
+  assert.equal(stats.timeZone, 'America/Chicago');
+  assert.ok('rhythm' in stats.fun);
+});
+
+test('fetchYear warns when the timezone is UTC or Etc', async () => {
+  for (const timeZone of ['UTC', 'Etc/GMT']) {
+    const { stats } = await fetchYear(fakeGh(), {
+      ...deps,
+      timeZone,
+      orgs: [],
+    });
+    assert.deepEqual(stats.caveats, [
+      `Times are in ${timeZone}; if that's not where you work, run fetch again with TZ set, like TZ=America/Chicago`,
+    ]);
+  }
+  const { stats } = await fetchYear(fakeGh(), { ...deps, orgs: [] });
+  assert.deepEqual(stats.caveats, []);
 });

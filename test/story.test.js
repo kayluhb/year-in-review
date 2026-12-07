@@ -146,3 +146,35 @@ test('a closing line that is not a string is an error, not a crash', () => {
     'closing must be a string',
   ]);
 });
+
+const CAN_HIDE =
+  'Slides you can hide: volume, per-month, rhythm, streak, speed, code, verb, new-systems, how-i-work, bookends';
+
+test('hide must be a list', () => {
+  assert.deepEqual(
+    errorsFor((s) => {
+      s.hide = 'rhythm';
+    }),
+    ['hide must be a list of slide ids'],
+  );
+});
+
+test('hide rejects unknown, cover, sign-off and project ids', () => {
+  for (const id of ['nope', 'cover', 'sign-off', 'project:Gifts']) {
+    assert.deepEqual(
+      errorsFor((s) => {
+        s.hide = [id];
+      }),
+      [`hide: "${id}" can't be hidden. ${CAN_HIDE}`],
+    );
+  }
+});
+
+test('a valid hide list has no errors', () => {
+  assert.deepEqual(
+    errorsFor((s) => {
+      s.hide = ['rhythm', 'bookends'];
+    }),
+    [],
+  );
+});

@@ -9,22 +9,7 @@
   const MIN_TEXT_PX = 26;
   const BODY_TEXT = '.lede, .soft, .card p, .stat span, .sys span';
 
-  const NUMBER =
-    /^([$€£]?)(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(%|×|x|s|ms|k|K|m|M|\+)?$/;
-
-  function countText(final, p) {
-    const match = NUMBER.exec(final);
-    if (!match || p >= 1) return final;
-    const [, prefix, whole, fraction = '', suffix = ''] = match;
-    const places = fraction ? fraction.length - 1 : 0;
-    const target = Number(whole.replace(/,/g, '') + fraction);
-    const value = (target * Math.max(0, p)).toFixed(places);
-    const [int, dec] = value.split('.');
-    const grouped = whole.includes(',')
-      ? Number(int).toLocaleString('en-US')
-      : int;
-    return `${prefix}${grouped}${dec ? `.${dec}` : ''}${suffix}`;
-  }
+  const countText = window.yirCountText;
 
   const clamp01 = (n) => Math.min(1, Math.max(0, n));
   const progress = (ms, start, length) => clamp01((ms - start) / length);

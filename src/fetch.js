@@ -1,3 +1,4 @@
+import { funStats } from './fun.js';
 import { fetchPrs, searchQualifiers } from './search.js';
 import { summarize } from './summarize.js';
 
@@ -47,7 +48,7 @@ export async function fetchRepoInfo(gh, login, repos) {
       `query { ${batch
         .map((repo, j) => {
           const [owner, name] = repo.split('/');
-          return `r${j}: repository(owner: "${owner}", name: "${name}") { createdAt } f${j}: search(type: ISSUE, first: 1, query: "author:${login} is:pr repo:${repo} sort:created-asc") { nodes { ... on PullRequest { createdAt } } }`;
+          return `r${j}: repository(owner: "${owner}", name: "${name}") { createdAt primaryLanguage { name } } f${j}: search(type: ISSUE, first: 1, query: "author:${login} is:pr repo:${repo} sort:created-asc") { nodes { ... on PullRequest { createdAt } } }`;
         })
         .join(' ')} }`,
     );
@@ -55,6 +56,7 @@ export async function fetchRepoInfo(gh, login, repos) {
       info[repo] = {
         createdAt: data[`r${j}`]?.createdAt ?? null,
         firstPrAt: data[`f${j}`]?.nodes[0]?.createdAt ?? null,
+        language: data[`r${j}`]?.primaryLanguage?.name ?? null,
       };
     });
   }
@@ -74,7 +76,10 @@ export async function findRestrictedOrgs(gh) {
   return restricted;
 }
 
-export async function fetchYear(gh, { year, orgs, now, sleep, progress }) {
+export async function fetchYear(
+  gh,
+  { year, orgs, now, sleep, progress, timeZone },
+) {
   const login = await gh.login();
   const range = { login, orgs, from: `${year}-01-01`, to: `${year}-12-31` };
 
@@ -100,6 +105,11 @@ export async function fetchYear(gh, { year, orgs, now, sleep, progress }) {
       (org) =>
         `Org ${org} is blocked by SSO; authorize gh for it to include its work`,
     ),
+    ...(timeZone === 'UTC' || timeZone.startsWith('Etc/')
+      ? [
+          `Times are in ${timeZone}; if that's not where you work, run fetch again with TZ set, like TZ=America/Chicago`,
+        ]
+      : []),
   ];
 
   const stats = {
@@ -111,6 +121,8 @@ export async function fetchYear(gh, { year, orgs, now, sleep, progress }) {
     reviews,
     commits,
     caveats,
+    timeZone,
+    fun: funStats(prs, { year, timeZone, repos }),
   };
   return { stats, prsFile: { prs, repos } };
 }

@@ -3,6 +3,19 @@
 const PROSE_NUMBER =
   /(?<![\p{L}\d.,])\d[\d,.]*(?:\s?[%×]|(?:x|k|m|s|ms)\b)?/giu;
 
+export const HIDEABLE_SLIDES = [
+  'volume',
+  'per-month',
+  'rhythm',
+  'streak',
+  'speed',
+  'code',
+  'verb',
+  'new-systems',
+  'how-i-work',
+  'bookends',
+];
+
 const byId = (prsFile) => new Map(prsFile.prs.map((pr) => [pr.id, pr]));
 
 export function projectStats(project, prsFile) {
@@ -50,6 +63,16 @@ export function validateStory(story, prsFile) {
   if (!story.name) errors.push('story.json needs a name');
   if ('closing' in story && typeof story.closing !== 'string')
     errors.push('closing must be a string');
+  if ('hide' in story) {
+    if (!Array.isArray(story.hide))
+      errors.push('hide must be a list of slide ids');
+    else
+      for (const id of story.hide)
+        if (!HIDEABLE_SLIDES.includes(id))
+          errors.push(
+            `hide: "${id}" can't be hidden. Slides you can hide: ${HIDEABLE_SLIDES.join(', ')}`,
+          );
+  }
   if (!Array.isArray(story.projects)) {
     errors.push('story.json needs a projects list');
     return { errors, warnings };

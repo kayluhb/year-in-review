@@ -42,6 +42,7 @@ Start with one candidate per repo, then split repos that clearly hold separate p
   - If you're not sure what a column means, say how you read it and ask.
   - Word labels so they describe, not cause: "signups from people who saw the banner", not "signups driven by the banner", unless the user makes the causal claim.
   - The first impact is the project's big number; the rest become tiles. Make the longest value the first one.
+- **Fun slides.** Read `fun` in `stats.json`. For each key that isn't `null`, show one line: the peak hour and any night-owl or early-bird label (`rhythm`), the longest weekday streak (`streak`), the median time to merge with the fastest and longest-open PR titles (`speed`), net lines, top language and the biggest and smallest PR titles (`code`), the word of the year (`verb`), and the first and last PR titles (`bookends`). Show every PR title that will be on the page: it may say something they'd rather not share. Then ask once: "Want any of these left out?" Put the ids they name in `hide`. These are about personal habits, so leaving one out needs no reason. If a `Caveat:` line said the timezone looks like a server's, remind them that the hours on `rhythm` depend on it.
 - **Name and title.** Ask how they want their name shown. Only include a job title if they give one. If you find a different title somewhere else, such as a profile, ask which to use.
 - **Closing line.** The last slide signs off with their name. Ask if they want one line under it (`closing`), such as "Looking forward to 2027." Never invent plans or goals for them.
 
@@ -54,6 +55,7 @@ Write `~/year-in-review/<year>/story.json`:
   "name": "Octo Person",
   "title": "Software Engineer",
   "closing": "Looking forward to next year.",
+  "hide": ["streak"],
   "projects": [
     {
       "name": "Gifts",
@@ -69,7 +71,7 @@ Write `~/year-in-review/<year>/story.json`:
 }
 ```
 
-`prs` are PR ids from `prs.json`. Each PR belongs to at most one project, and only merged PRs count. Set `confirmed: true` only for projects the user approved. Leave hidden projects out; their PRs still count in the totals. `title` and `closing` are optional.
+`prs` are PR ids from `prs.json`. Each PR belongs to at most one project, and only merged PRs count. Set `confirmed: true` only for projects the user approved. Leave hidden projects out; their PRs still count in the totals. `title`, `closing` and `hide` are optional. `hide` lists slide ids to leave out: `volume`, `per-month`, `rhythm`, `streak`, `speed`, `code`, `verb`, `new-systems`, `how-i-work` or `bookends`.
 
 A project slide shows its name, its big number, the summary, the tiles and the highlight cards. Keep highlights to six or fewer: pick the strongest and cut the rest, rather than cramming. Their PRs still count.
 
@@ -103,7 +105,7 @@ Offer to turn the site into videos with a voiceover: vertical (phones), square (
    }
    ```
 
-   Slide ids are `cover`, `volume`, `per-month`, `new-systems`, `project:<name>`, `how-i-work` and `sign-off`. Unknown ids are errors, and the error lists the real ones.
+   Slide ids are `cover`, `volume`, `per-month`, `rhythm`, `streak`, `speed`, `code`, `verb`, `new-systems`, `project:<name>`, `how-i-work`, `bookends` and `sign-off`. Hidden slides and slides without enough data aren't in the deck. Unknown ids are errors, and the error lists the real ones.
 4. **Approve.** Show the whole script and get their approval. The claim rules apply to every line, just as they do on the page. Then set `"confirmed": true`.
 5. **Record.** Run `video` with a timeout of at least 10 minutes; it takes a few minutes for all three. Pass `--formats` if they want only some. Fix any errors it lists. Pass on every `Check:` line: a number in words can't be checked, and a slide that doesn't fit at a readable size needs shorter text in `story.json`.
 

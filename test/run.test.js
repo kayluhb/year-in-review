@@ -72,6 +72,18 @@ test('fetch writes stats.json and prs.json to the default dir', async () => {
   assert.match(logs, /story\.json/);
 });
 
+test('fetch prints the timezone it used', async () => {
+  const { logs } = await go(['fetch'], { timeZone: 'Europe/Paris' });
+  assert.match(logs, /Times in Europe\/Paris\./);
+});
+
+test('fetch with a timezone Intl cannot use falls back to UTC', async () => {
+  const { exitCode, logs } = await go(['fetch'], { timeZone: 'Etc/Unknown' });
+  assert.equal(exitCode, 0);
+  assert.match(logs, /Times in UTC\./);
+  assert.match(logs, /Caveat: Times are in UTC/);
+});
+
 test('fetch passes repeated --org flags', async () => {
   const queries = [];
   const { fs } = await go(['fetch', '--org', 'acme', '--org', 'beta'], {
@@ -126,6 +138,23 @@ test('build with validation errors exits 1 and lists them', async () => {
   assert.equal(exitCode, 1);
   assert.match(logs, /Project "Gifts": not confirmed/);
   assert.ok(!(`${DIR}/index.html` in fs.store));
+});
+
+test('build of an old stats.json notes to fetch again', async () => {
+  const { exitCode, logs } = await go(['build'], { fs: fetched() });
+  assert.equal(exitCode, 0);
+  assert.ok(
+    logs.includes(
+      'Note: stats.json is from an older version. Run `year-in-review fetch` again to add the rhythm, streak, speed, code, word and bookends slides.',
+    ),
+  );
+});
+
+test('build of a new stats.json has no note', async () => {
+  const fs = fetched();
+  fs.store[`${DIR}/stats.json`] = JSON.stringify({ ...stats(), fun: {} });
+  const { logs } = await go(['build'], { fs });
+  assert.doesNotMatch(logs, /older version/);
 });
 
 test('build writes index.html and prints prose-number warnings', async () => {

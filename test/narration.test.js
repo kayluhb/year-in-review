@@ -130,3 +130,13 @@ test('"one" as a word is not flagged', () => {
   );
   assert.deepEqual(warnings, []);
 });
+
+test('a line for a hidden slide is an unknown id', () => {
+  const s = story();
+  s.hide = ['volume'];
+  const { errors } = checkNarration(
+    narration({ volume: 'Lots of PRs.' }),
+    textsFor(s),
+  );
+  assert.match(errors[0], /^No slide "volume"/);
+});

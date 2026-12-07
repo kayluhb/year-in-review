@@ -34,7 +34,7 @@ function splitRange(from, to) {
 }
 
 const pageQuery = (q, after) =>
-  `query { search(type: ISSUE, first: ${PAGE_SIZE}${after ? `, after: "${after}"` : ''}, query: "${q}") { issueCount pageInfo { hasNextPage endCursor } nodes { ... on PullRequest { number title state createdAt mergedAt repository { nameWithOwner } } } } }`;
+  `query { search(type: ISSUE, first: ${PAGE_SIZE}${after ? `, after: "${after}"` : ''}, query: "${q}") { issueCount pageInfo { hasNextPage endCursor } nodes { ... on PullRequest { number title state createdAt mergedAt additions deletions repository { nameWithOwner } } } } }`;
 
 const toPr = (node) => ({
   id: `${node.repository.nameWithOwner}#${node.number}`,
@@ -44,6 +44,8 @@ const toPr = (node) => ({
   state: node.mergedAt ? 'merged' : node.state.toLowerCase(),
   createdAt: node.createdAt,
   mergedAt: node.mergedAt ?? null,
+  additions: node.additions,
+  deletions: node.deletions,
 });
 
 export async function fetchPrs(gh, { login, orgs, from, to }) {
