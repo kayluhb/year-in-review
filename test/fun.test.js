@@ -150,6 +150,8 @@ test('code totals leave out dependency PRs and pick biggest and smallest', () =>
   assert.equal(isDependencyPr('Bump lodash from 4 to 5'), true);
   assert.equal(isDependencyPr('chore(deps): update x'), true);
   assert.equal(isDependencyPr('build(deps): update y'), true);
+  assert.equal(isDependencyPr('chore(deps-dev): bump vite'), true);
+  assert.equal(isDependencyPr('build(deps-dev): bump x'), true);
   assert.equal(isDependencyPr('Bumper sticker'), false);
   const { code } = stats([
     pr(1, '2025-06-04T12:00:00Z', { additions: 100, deletions: 10 }),
@@ -250,4 +252,23 @@ test('bookends picks first and last by createdAt with local dates', () => {
   assert.equal(result.bookends.last.id, 'acme/web#3');
   assert.equal(result.bookends.last.date, '2026-12-31');
   assert.equal(stats([pr(1, '2025-06-04T12:00:00Z')]).bookends, null);
+});
+
+test('code is null when every merged PR is a dependency PR', () => {
+  const { code } = stats([
+    pr(1, '2025-06-04T12:00:00Z', {
+      title: 'Bump lodash',
+      additions: 10,
+      deletions: 2,
+    }),
+  ]);
+  assert.equal(code, null);
+});
+
+test('code shows one PR as biggest only, not also as smallest', () => {
+  const { code } = stats([
+    pr(1, '2025-06-04T12:00:00Z', { additions: 10, deletions: 2 }),
+  ]);
+  assert.equal(code.biggest.id, 'acme/web#1');
+  assert.equal(code.smallest, null);
 });

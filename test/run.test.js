@@ -77,6 +77,13 @@ test('fetch prints the timezone it used', async () => {
   assert.match(logs, /Times in Europe\/Paris\./);
 });
 
+test('fetch with a timezone Intl cannot use falls back to UTC', async () => {
+  const { exitCode, logs } = await go(['fetch'], { timeZone: 'Etc/Unknown' });
+  assert.equal(exitCode, 0);
+  assert.match(logs, /Times in UTC\./);
+  assert.match(logs, /Caveat: Times are in UTC/);
+});
+
 test('fetch passes repeated --org flags', async () => {
   const queries = [];
   const { fs } = await go(['fetch', '--org', 'acme', '--org', 'beta'], {

@@ -1,5 +1,5 @@
-// Site mode: big numbers count up the first time their slide scrolls into
-// view. The final numbers are in the HTML, so without this script (or with
+// Site mode: big numbers count up the first time they scroll into view.
+// The final numbers are in the HTML, so without this script (or with
 // reduced motion) the page shows them as they are.
 (() => {
   const COUNT_MS = 1200;
@@ -10,23 +10,20 @@
   )
     return;
 
-  function countUp(slide) {
-    const numbers = [...slide.querySelectorAll('.huge, .stat b')].map((el) => ({
-      el,
-      final: el.textContent,
-    }));
-    if (!numbers.length) return;
+  function countUp(el) {
+    const final = el.textContent;
     let start = null;
     const frame = (time) => {
       start ??= time;
       const p = Math.min(1, (time - start) / COUNT_MS);
-      for (const { el, final } of numbers)
-        el.textContent = window.yirCountText(final, easeOut(p));
+      el.textContent = window.yirCountText(final, easeOut(p));
       if (p < 1) window.requestAnimationFrame(frame);
     };
     window.requestAnimationFrame(frame);
   }
 
+  // Each number starts counting the moment any of it comes into view, so
+  // it's never seen sitting at its final value first.
   const counted = new Set();
   const observer = new window.IntersectionObserver(
     (entries) => {
@@ -37,8 +34,8 @@
         countUp(target);
       }
     },
-    { threshold: 0.4 },
+    { threshold: 0 },
   );
-  for (const slide of document.querySelectorAll('section.slide'))
-    observer.observe(slide);
+  for (const el of document.querySelectorAll('.slide .huge, .slide .stat b'))
+    observer.observe(el);
 })();

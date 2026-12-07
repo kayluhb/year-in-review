@@ -64,7 +64,8 @@ export const formatHour = (hour) =>
   `${hour % 12 || 12}${hour < 12 ? 'am' : 'pm'}`;
 
 export function formatDuration(ms) {
-  if (ms < HOUR_MS) return `${Math.max(1, Math.round(ms / 60_000))} min`;
+  if (ms < 60_000) return 'under 1 min';
+  if (ms < HOUR_MS) return `${Math.round(ms / 60_000)} min`;
   if (ms < 48 * HOUR_MS) return `${Math.round(ms / HOUR_MS)} h`;
   return `${Math.round(ms / (24 * HOUR_MS))} days`;
 }

@@ -15,7 +15,7 @@ const TOP_LANGUAGES = 3;
 const STOP_WORDS = new Set(
   'bump merge release revert wip initial the a an new more and to'.split(' '),
 );
-const DEPENDENCY = /^(bump\b|chore\(deps\)|build\(deps\))/i;
+const DEPENDENCY = /^(bump\b|(chore|build)\(deps(-dev)?\))/i;
 const TAG = /^\s*\[[^\]]*\]\s*/;
 const TICKET = /^[A-Z][A-Z0-9]+-\d+:?\s*/;
 // Only real conventional-commit types, so a title like "Fixes: x" keeps its word.
@@ -172,9 +172,10 @@ function code(prs, repos) {
   const counted = merged.filter(
     (pr) => typeof pr.additions === 'number' && !isDependencyPr(pr.title),
   );
-  if (!merged.some((pr) => typeof pr.additions === 'number')) return null;
   const size = (pr) => pr.additions + pr.deletions;
   const sized = counted.filter((pr) => size(pr) >= 1);
+  // Nothing but dependency bumps (or no line counts) would read "0 lines".
+  if (!sized.length) return null;
   const pick = (better) =>
     sized.length
       ? (({ additions, deletions, ...pr }) => ({
@@ -183,14 +184,17 @@ function code(prs, repos) {
           deletions,
         }))(sized.reduce((a, b) => (better(size(b), size(a)) ? b : a)))
       : null;
+  const biggest = pick((b, a) => b > a);
+  const smallest = pick((b, a) => b < a);
   const added = counted.reduce((sum, pr) => sum + pr.additions, 0);
   const deleted = counted.reduce((sum, pr) => sum + pr.deletions, 0);
   return {
     added,
     deleted,
     net: added - deleted,
-    biggest: pick((b, a) => b > a),
-    smallest: pick((b, a) => b < a),
+    biggest,
+    // With one PR, it's the biggest; it isn't also the smallest.
+    smallest: smallest.id === biggest.id ? null : smallest,
     languages: languages(merged, repos),
   };
 }

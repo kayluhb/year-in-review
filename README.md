@@ -101,7 +101,7 @@ You need [Google Chrome](https://www.google.com/chrome/) or Chromium and [ffmpeg
 - The site makes no network requests when you open it. Even the fonts are built in.
 - `voice-setup` downloads the voice once from npm and Hugging Face. After that, the voice runs on your machine: your script isn't sent anywhere to be spoken.
 - The site names the projects you confirm, including private repos. Read it before you share it.
-- The site also shows a few PR titles (first, last, fastest, biggest) and when you tend to work. You can hide any of those slides.
+- The site also shows six PR titles (first, last, fastest, longest open, biggest and smallest) and when you tend to work. You can hide any of those slides.
 
 ## Development
 

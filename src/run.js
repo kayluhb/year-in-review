@@ -48,6 +48,17 @@ function parse(argv) {
   return { command: positionals[0], ...values };
 }
 
+// A timezone Intl can't use (Node reports an empty TZ as "Etc/Unknown")
+// becomes UTC, which the fetch then flags as a caveat.
+function usableTimeZone(timeZone) {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone });
+    return timeZone;
+  } catch {
+    return 'UTC';
+  }
+}
+
 async function fetchCommand(
   { gh, fs, now, sleep, log, progress, timeZone = 'UTC' },
   { year, orgs, dir },
@@ -58,7 +69,7 @@ async function fetchCommand(
     now,
     sleep,
     progress,
-    timeZone,
+    timeZone: usableTimeZone(timeZone),
   });
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(

@@ -267,7 +267,8 @@ test('formatHour and formatDuration', () => {
   assert.equal(formatHour(0), '12am');
   assert.equal(formatHour(12), '12pm');
   assert.equal(formatHour(15), '3pm');
-  assert.equal(formatDuration(30_000), '1 min');
+  assert.equal(formatDuration(10_000), 'under 1 min');
+  assert.equal(formatDuration(60_000), '1 min');
   assert.equal(formatDuration(90 * 60_000), '2 h');
   assert.equal(formatDuration(47 * 3_600_000), '47 h');
   assert.equal(formatDuration(50 * 3_600_000), '2 days');
