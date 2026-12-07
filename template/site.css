@@ -143,6 +143,15 @@ body {
   font-variant-numeric: tabular-nums;
 }
 /* A project's lead number sits under its name, so keep it a step smaller. */
+/* The rhythm slide's big number shares the screen with a chart. */
+.g-rhythm .huge {
+  --size: clamp(80px, 16vw, 200px);
+}
+/* Words in a big number (2pm, 3 days, "update") go in capitals, so no
+   letter hangs below the tight line height into the line under it. */
+:is(.g-rhythm, .g-speed, .g-verb) .huge {
+  text-transform: uppercase;
+}
 .huge.lead {
   --size: clamp(80px, 16vw, 200px);
 }
@@ -315,9 +324,11 @@ p {
   color: var(--ink-faint);
   text-align: center;
 }
-/* The 24-hour chart: thinner bars, an axis label every 6 hours. */
+/* The 24-hour chart: thinner bars, an axis label every 6 hours, and
+   shorter, since it shares its slide with a big number and tiles. */
 .chart.hours {
   gap: clamp(2px, 0.5vw, 6px);
+  height: clamp(140px, 26vh, 260px);
 }
 .chart.hours + .months {
   gap: clamp(2px, 0.5vw, 6px);
@@ -443,13 +454,13 @@ a {
       transform-origin: bottom;
       animation: grow linear both;
       animation-timeline: view();
-      animation-range: entry 10% cover 35%;
+      animation-range: entry 0% entry 100%;
     }
     html:not(.video) .stat,
     html:not(.video) .card {
       animation: rise linear both;
       animation-timeline: view();
-      animation-range: entry 10% cover 35%;
+      animation-range: entry 0% entry 100%;
     }
   }
 }
