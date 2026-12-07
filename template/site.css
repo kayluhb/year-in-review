@@ -70,6 +70,15 @@ body {
 .g-speed {
   background: linear-gradient(155deg, #00b4d8 0%, #0a4f8a 55%, #0b1a33 100%);
 }
+.g-code {
+  background: linear-gradient(150deg, #0f3d2e 0%, #13664a 50%, #071a14 100%);
+}
+.g-verb {
+  background: linear-gradient(160deg, #ff8a00 0%, #c2185b 55%, #2a0b3d 100%);
+}
+.g-bookends {
+  background: linear-gradient(150deg, #263859 0%, #6b4c9a 55%, #1a1030 100%);
+}
 .g-new {
   background: linear-gradient(140deg, #ffcc1a 0%, #ff7a1a 60%, #d6262e 100%);
   color: #1d0b08;
@@ -415,4 +424,13 @@ a {
 :focus-visible {
   outline: 3px solid #ffe14d;
   outline-offset: 3px;
+}
+
+/* Bookend titles stay at two lines, so both cards always fit. */
+.bookends .card p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }

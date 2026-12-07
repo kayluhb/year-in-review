@@ -204,6 +204,66 @@ ${huge(formatDuration(data.medianMs))}
   );
 }
 
+function code(data) {
+  const negative = data.net < 0;
+  const lines = (pr) => `+${fmt(pr.additions)} / −${fmt(pr.deletions)}`;
+  const tiles = [
+    negative
+      ? statTile(fmt(data.added), 'lines added')
+      : statTile(fmt(data.deleted), 'lines deleted'),
+    statTile(
+      negative ? `−${fmt(-data.net)}` : `+${fmt(data.net)}`,
+      'net lines',
+    ),
+    ...data.languages.map(({ name, pct }) => statTile(`${pct}%`, name)),
+  ];
+  const cards = [
+    data.biggest && prCard('Biggest PR', data.biggest, lines(data.biggest)),
+    data.smallest && prCard('Smallest PR', data.smallest, lines(data.smallest)),
+  ].filter(Boolean);
+  const [top] = data.languages;
+  return slide(
+    'g-code',
+    'The code',
+    `<div class="eyebrow">The code</div>
+${top ? `<h2>Top genre: ${esc(top.name)}</h2>\n` : ''}${huge(fmt(negative ? data.deleted : data.added))}
+<p class="lede">${negative ? 'lines deleted. More than I added.' : 'lines added.'}</p>
+<div class="stats">${tiles.join('')}</div>
+${cards.length ? `<div class="cards">${cards.join('')}</div>` : ''}
+<p class="source">Lines in merged PRs, not counting dependency bumps. Languages are each repo's main language.</p>`,
+    'code',
+  );
+}
+
+const quoted = (word) => `“${word}”`;
+
+function verb(data) {
+  const tiles = data.runnersUp.map(({ word, count }) =>
+    statTile(quoted(word), `${fmt(count)} PRs`),
+  );
+  return slide(
+    'g-verb',
+    'Word of the year',
+    `<div class="eyebrow">Word of the year</div>
+${huge(quoted(data.word))}
+<p class="lede">started ${fmt(data.count)} of my PR titles.</p>
+${tiles.length ? `<div class="stats">${tiles.join('')}</div>` : ''}
+<p class="source">First word of each PR title, after any ticket or type prefix.</p>`,
+    'verb',
+  );
+}
+
+function bookends(data) {
+  return slide(
+    'g-bookends',
+    'Bookends',
+    `<div class="eyebrow">Bookends</div>
+<h2>First and last</h2>
+<div class="cards bookends">${prCard(`First PR · ${dayLabel(data.first.date)}`, data.first)}${prCard(`Last PR · ${dayLabel(data.last.date)}`, data.last)}</div>`,
+    'bookends',
+  );
+}
+
 function newSystems(projects) {
   const rows = projects
     .map(
@@ -312,9 +372,12 @@ export function renderSite({ stats, story, prsFile, assets, mode = 'site' }) {
     fun.rhythm && rhythm(fun.rhythm, stats),
     fun.streak && streak(fun.streak),
     fun.speed && speed(fun.speed, stats),
+    fun.code && code(fun.code),
+    fun.verb && verb(fun.verb),
     isNew.length > 0 && newSystems(isNew),
     ...featured.map(projectSlide),
     coauthored > 0 && stats.commits.total > 0 && howIWork(stats, coauthored),
+    fun.bookends && bookends(fun.bookends),
     signOff(stats, story),
   ].filter(
     (html) => html && !hidden.has(html.match(/data-slide="([^"]*)"/)[1]),

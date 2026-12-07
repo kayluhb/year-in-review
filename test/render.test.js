@@ -260,3 +260,63 @@ test('formatHour and formatDuration', () => {
   assert.equal(formatDuration(47 * 3_600_000), '47 h');
   assert.equal(formatDuration(50 * 3_600_000), '2 days');
 });
+
+test('the full fun deck has every slide in order', () => {
+  assert.deepEqual(slideIds(render({ stats: funStats() })), [
+    'cover',
+    'volume',
+    'per-month',
+    'rhythm',
+    'streak',
+    'speed',
+    'code',
+    'verb',
+    'new-systems',
+    'project:Gifts',
+    'project:Storefront',
+    'how-i-work',
+    'bookends',
+    'sign-off',
+  ]);
+});
+
+test('the code slide leads with deletions when net-negative', () => {
+  const html = render({ stats: funStats() });
+  assert.match(html, /<h2>Top genre: TypeScript<\/h2>/);
+  assert.match(html, />60,610</);
+  assert.match(html, /lines deleted\. More than I added\./);
+  assert.match(html, /−12,400/);
+  assert.match(html, /\+1,200 \/ −300/);
+});
+
+test('the code slide leads with additions when net-positive', () => {
+  const st = funStats();
+  Object.assign(st.fun.code, { added: 900, deleted: 100, net: 800 });
+  const html = render({ stats: st });
+  assert.match(html, />900</);
+  assert.match(html, /lines added\./);
+  assert.match(html, /\+800/);
+});
+
+test('the code slide leaves out the genre with no languages and cards with no PRs', () => {
+  const st = funStats();
+  Object.assign(st.fun.code, { languages: [], biggest: null, smallest: null });
+  const html = render({ stats: st });
+  assert.ok(slideIds(html).includes('code'));
+  assert.doesNotMatch(html, /Top genre/);
+  assert.doesNotMatch(html, /Biggest PR/);
+});
+
+test('the verb slide quotes the word', () => {
+  const html = render({ stats: funStats() });
+  assert.match(html, /“fix”/);
+  assert.match(html, /started 212 of my PR titles\./);
+  assert.match(html, /“add”/);
+});
+
+test('bookends shows both PRs with local dates', () => {
+  const html = render({ stats: funStats() });
+  assert.match(html, /First PR · Jan 3/);
+  assert.match(html, /Last PR · Dec 19/);
+  assert.match(html, /Ship it \(acme\/web\)/);
+});
