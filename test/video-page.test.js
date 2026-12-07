@@ -3,14 +3,14 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 
-const source = readFileSync(
-  new URL('../template/video.js', import.meta.url),
-  'utf8',
-);
+const read = (name) =>
+  readFileSync(new URL(`../template/${name}`, import.meta.url), 'utf8');
+const source = read('video.js');
 const page = () => {
-  const window = {};
-  vm.runInNewContext(source, { window });
-  return window.__yir;
+  const context = vm.createContext({ window: {} });
+  vm.runInContext(read('count.js'), context);
+  vm.runInContext(source, context);
+  return context.window.__yir;
 };
 
 test('countText ends on the exact value and starts from zero', () => {

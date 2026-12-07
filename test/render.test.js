@@ -195,8 +195,20 @@ test('a project id survives escaping', () => {
   );
 });
 
-test('site mode adds no script and no video class', () => {
-  assert.doesNotMatch(render(), /<script|class="video"/);
+test('site mode inlines the count-up script and no video class', () => {
+  const html = render();
+  assert.match(html, /yirCountText/);
+  assert.match(html, /IntersectionObserver/);
+  assert.doesNotMatch(html, /class="video"|__yir/);
+  // The final numbers are in the HTML; the script only animates toward them.
+  assert.match(html, /<div class="huge" style="--chars:1">3<\/div>/);
+});
+
+test('video mode shares the count-up code but not the site script', () => {
+  const html = render({ mode: 'video' });
+  assert.match(html, /yirCountText/);
+  assert.match(html, /__yir/);
+  assert.doesNotMatch(html, /IntersectionObserver/);
 });
 
 test('video mode inlines the video css and script', () => {

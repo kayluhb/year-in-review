@@ -27,6 +27,8 @@ export function loadAssets(dir = TEMPLATE) {
     css: readFileSync(`${dir}site.css`, 'utf8'),
     videoCss: readFileSync(`${dir}video.css`, 'utf8'),
     videoJs: readFileSync(`${dir}video.js`, 'utf8'),
+    countJs: readFileSync(`${dir}count.js`, 'utf8'),
+    siteJs: readFileSync(`${dir}site.js`, 'utf8'),
     fonts: Object.fromEntries(
       FONTS.map(([, , file]) => [
         file,
@@ -402,7 +404,11 @@ ${assets.css}
 <body>
 <main>
 ${slides.join('\n\n')}
-</main>${video ? `\n<script>\n${assets.videoJs}\n</script>` : ''}
+</main>
+<script>
+${assets.countJs}
+${video ? assets.videoJs : assets.siteJs}
+</script>
 </body>
 </html>
 `;
