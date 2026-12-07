@@ -2,6 +2,8 @@ import { execFile } from 'node:child_process';
 
 const RATE_LIMITED = /secondary rate limit|rate limit exceeded|HTTP 429/i;
 const NOT_AUTHENTICATED = /auth login|not logged in|HTTP 401/i;
+// GitHub answers a query that runs past its time limit with a 502 or 504; trying again usually works.
+const TIMED_OUT = /HTTP 50[24]/;
 
 export class GhError extends Error {
   constructor(code, message, stderr = '') {
@@ -33,6 +35,7 @@ export function createGh({
   sleep = defaultSleep,
   maxRetries = 3,
   retryDelayMs = 60_000,
+  timeoutRetryDelayMs = 5_000,
 } = {}) {
   async function run(args) {
     for (let attempt = 0; ; attempt++) {
@@ -60,6 +63,10 @@ export function createGh({
           );
         }
         await sleep(retryDelayMs);
+        continue;
+      }
+      if (TIMED_OUT.test(stderr) && attempt < maxRetries) {
+        await sleep(timeoutRetryDelayMs);
         continue;
       }
       if (NOT_AUTHENTICATED.test(stderr)) {
