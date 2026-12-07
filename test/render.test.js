@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { loadAssets, renderSite } from '../src/render.js';
+import {
+  formatDuration,
+  formatHour,
+  loadAssets,
+  renderSite,
+} from '../src/render.js';
+import { fun } from './fixtures/fun.js';
 import { prsFile } from './fixtures/prs.js';
 import { stats } from './fixtures/stats.js';
 import { story } from './fixtures/story.js';
@@ -198,4 +204,59 @@ test('video mode inlines the video css and script', () => {
   assert.match(html, /<html lang="en" class="video">/);
   assert.match(html, /<style id="video-css">/);
   assert.match(html, /<script>/);
+});
+
+const funStats = () => ({
+  ...stats(),
+  timeZone: 'America/Chicago',
+  fun: fun(),
+});
+
+test('fun slides render in order when stats have fun', () => {
+  const ids = slideIds(render({ stats: funStats() }));
+  const at = ids.indexOf('per-month');
+  assert.deepEqual(ids.slice(at, at + 4), [
+    'per-month',
+    'rhythm',
+    'streak',
+    'speed',
+  ]);
+});
+
+test('a null fun key skips its slide', () => {
+  const st = funStats();
+  st.fun.streak = null;
+  assert.ok(!slideIds(render({ stats: st })).includes('streak'));
+});
+
+test('hidden slides are dropped', () => {
+  const s = story();
+  s.hide = ['per-month', 'rhythm'];
+  const ids = slideIds(render({ stats: funStats(), story: s }));
+  assert.ok(!ids.includes('per-month'));
+  assert.ok(!ids.includes('rhythm'));
+  assert.ok(ids.includes('streak'));
+});
+
+test('fun slides escape PR titles', () => {
+  const html = render({ stats: funStats() });
+  assert.ok(!html.includes('<img src=x'));
+  assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));
+});
+
+test('the rhythm slide shows the label, peak hour and timezone', () => {
+  const html = render({ stats: funStats() });
+  assert.match(html, /<h2>Night owl<\/h2>/);
+  assert.match(html, />2pm</);
+  assert.match(html, /Times in America\/Chicago\./);
+});
+
+test('formatHour and formatDuration', () => {
+  assert.equal(formatHour(0), '12am');
+  assert.equal(formatHour(12), '12pm');
+  assert.equal(formatHour(15), '3pm');
+  assert.equal(formatDuration(30_000), '1 min');
+  assert.equal(formatDuration(90 * 60_000), '2 h');
+  assert.equal(formatDuration(47 * 3_600_000), '47 h');
+  assert.equal(formatDuration(50 * 3_600_000), '2 days');
 });

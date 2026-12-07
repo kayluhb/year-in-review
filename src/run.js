@@ -105,6 +105,11 @@ async function buildCommand({ fs, log }, { dir }) {
     [
       `Wrote ${path}`,
       ...warnings.map(({ where, text }) => `Check: ${where}: "${text}"`),
+      ...('fun' in stats
+        ? []
+        : [
+            'Note: stats.json is from an older version. Run `year-in-review fetch` again to add the rhythm, streak, speed, code, word and bookends slides.',
+          ]),
     ].join('\n'),
   );
   return 0;

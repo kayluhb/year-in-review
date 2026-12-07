@@ -61,6 +61,15 @@ body {
 .g-chart {
   background: linear-gradient(170deg, #0d2b2a 0%, #0b1a24 100%);
 }
+.g-rhythm {
+  background: linear-gradient(165deg, #1a1446 0%, #3b1a6e 55%, #120a1c 100%);
+}
+.g-streak {
+  background: linear-gradient(150deg, #ff5f6d 0%, #a3125a 55%, #2b0a2e 100%);
+}
+.g-speed {
+  background: linear-gradient(155deg, #00b4d8 0%, #0a4f8a 55%, #0b1a33 100%);
+}
 .g-new {
   background: linear-gradient(140deg, #ffcc1a 0%, #ff7a1a 60%, #d6262e 100%);
   color: #1d0b08;
@@ -296,6 +305,15 @@ p {
   font-size: clamp(10px, 1.3vw, 13px);
   color: var(--ink-faint);
   text-align: center;
+}
+/* The 24-hour chart: thinner bars, an axis label every 6 hours. */
+.chart.hours {
+  gap: clamp(2px, 0.5vw, 6px);
+}
+.chart.hours + .months {
+  gap: clamp(2px, 0.5vw, 6px);
+  text-align: left;
+  white-space: nowrap;
 }
 
 /* new systems list */
