@@ -49,7 +49,7 @@ function parse(argv) {
 }
 
 async function fetchCommand(
-  { gh, fs, now, sleep, log, progress },
+  { gh, fs, now, sleep, log, progress, timeZone = 'UTC' },
   { year, orgs, dir },
 ) {
   const { stats, prsFile } = await fetchYear(gh, {
@@ -58,6 +58,7 @@ async function fetchCommand(
     now,
     sleep,
     progress,
+    timeZone,
   });
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(
@@ -71,6 +72,7 @@ async function fetchCommand(
   log(
     [
       `${year}${stats.partial ? ' so far' : ''}: ${stats.opened} PRs opened, ${stats.merged} merged, ${stats.reviews} reviews, ${stats.repos} repos.`,
+      `Times in ${stats.timeZone}.`,
       ...stats.caveats.map((caveat) => `Caveat: ${caveat}`),
       `Wrote ${join(dir, 'stats.json')} and ${join(dir, 'prs.json')}.`,
       `Next: write ${join(dir, 'story.json')}, then run \`year-in-review build\`.`,

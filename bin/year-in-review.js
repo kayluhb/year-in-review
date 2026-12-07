@@ -20,6 +20,7 @@ const { exitCode } = await run({
   gh: createGh(),
   fs: { readFile, writeFile, mkdir, mkdtemp, rm, stat, rename },
   now: new Date(),
+  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   homedir: homedir(),
   log: (msg) => console.log(msg),

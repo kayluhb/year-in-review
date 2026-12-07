@@ -72,6 +72,11 @@ test('fetch writes stats.json and prs.json to the default dir', async () => {
   assert.match(logs, /story\.json/);
 });
 
+test('fetch prints the timezone it used', async () => {
+  const { logs } = await go(['fetch'], { timeZone: 'Europe/Paris' });
+  assert.match(logs, /Times in Europe\/Paris\./);
+});
+
 test('fetch passes repeated --org flags', async () => {
   const queries = [];
   const { fs } = await go(['fetch', '--org', 'acme', '--org', 'beta'], {
